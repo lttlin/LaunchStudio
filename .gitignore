@@ -1,0 +1,10 @@
+node_modules/
+dist/
+output/
+coverage/
+.playwright*/
+test-results/
+*.log
+*.tsbuildinfo
+.env*
+.DS_Store

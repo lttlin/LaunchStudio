@@ -1,0 +1,61 @@
+# LaunchStudio
+
+[简体中文](README.zh-CN.md)
+
+Create a short, silent product video from screenshots, a logo, a tagline and a brand color. Edit the shots, scrub the timeline, then render and download the video in your browser. No account or paid API key is required.
+
+![LaunchStudio showing the Orbit demo, product fields, preview and five shots](docs/studio.png)
+
+## Run locally
+
+Use Node.js 22.13 or newer and npm. For export, start with a recent desktop Chrome or Edge on localhost or HTTPS.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [localhost:4316](http://localhost:4316). For a production build, run `npm run build`. Stop the development server before running `npm run preview` on the same port.
+
+## Make a video
+
+1. Press Play to see **Orbit**, a fictional workspace with an original logo and three interfaces drawn in Canvas. Use the project title menu to rename it, start a new project or reload the demo.
+2. In **Product**, type your name and tagline or try a public GitHub repository or website URL. Set the color, upload a logo and drop in up to eight PNG, JPEG or WebP screenshots. The limit is 10 MB per file. The first screenshot upload replaces the sample screens.
+3. Pick a duration and aspect ratio above the preview. Click a shot to edit its layout, image, scale, caption or duration. Change the order with the arrow buttons. Add, duplicate or delete shots, up to ten. Other shots adjust to preserve the total duration.
+4. Use the buttons between shots to dissolve, slide, zoom or cut. In **Style**, choose the background, typeface and camera motion. Drag along the ruler to scrub. Focus the ruler and use the arrow keys for 0.1-second steps. Home and End jump to the boundaries.
+5. Select **Export video**, wait for rendering to finish and choose **Download**. Preview speed and loop settings do not change the exported timing.
+
+| Length | Frames at 30 fps |
+| --- | ---: |
+| 7 seconds | 210 |
+| 15 seconds | 450 |
+| 30 seconds | 900 |
+
+All lengths support landscape (1280 × 720), portrait (720 × 1280) and square (1080 × 1080). The editor uses WebCodecs via Mediabunny, preferring H.264 in MP4 and falling back to VP9 in WebM if available. There is no audio track. Frames render in memory. Encoding support and memory limits depend on the browser and device.
+
+## Local data and URL import
+
+- One current project, including images, is saved in IndexedDB for this browser and origin. Starting a new project or loading the demo replaces it. Undo history lasts for the session. Clearing site data removes the project.
+- The editor sends a request only when you initiate a URL import. Public GitHub links use the anonymous repository API. Website import reads title and description metadata directly, without credentials or a proxy. It does not fetch site artwork. A blocked cross-origin request, missing metadata or rate limit leaves the existing fields intact. Take the suggested name from the URL or fill the fields manually.
+- Use images you have permission to use. Long captions wrap at word and grapheme boundaries. Very long text is shortened with an ellipsis. Check the preview in your output aspect ratio. Font availability varies by system.
+
+## Languages and contributions
+
+English, 简体中文, 繁體中文, 日本語, 한국어 and Español are included. On first use, LaunchStudio tries browser languages in order, then the browser default, then English. An explicit choice in the globe menu takes precedence and persists in local storage. Changing languages updates the demo and the document language while preserving user text.
+
+Each language has its own JSON file in [src/locales](src/locales). Use [en.json](src/locales/en.json) as the key list and preserve placeholders such as `{name}`. Missing values fall back to English. Locale matching lives in [i18n.ts](src/i18n.ts). The preview and encoder share [timeline calculations](src/project.ts) and the [frame renderer](src/render/video.ts).
+
+## Verify changes
+
+```sh
+npm test
+npm run build
+# With the app running in another terminal
+npm run test:browser
+```
+
+The browser suite requires Chrome, FFmpeg and ffprobe on the test machine. It uses isolated Playwright contexts, local URL response fixtures and generated test images. It covers language matching and persistence, narrow screens, editing, uploads and real downloads. It decodes all nine duration and aspect ratio combinations plus a custom project, checking streams, dimensions, duration, frame count and image changes. Local test artifacts go in `output/playwright/launchstudio/`. Set `STUDIO_URL` to test another local server or `CHROME_CHANNEL` to choose an installed Chromium browser channel.
+
+## License
+
+[MIT](LICENSE) © 2026 LaunchStudio contributors.
