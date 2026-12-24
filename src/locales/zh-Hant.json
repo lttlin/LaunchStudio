@@ -1,5 +1,6 @@
 {
   "language": "語言",
+  "autoLanguage": "跟隨瀏覽器",
   "project": "專案選單",
   "launch": "發表影片",
   "untitled": "未命名專案",

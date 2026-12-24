@@ -1,5 +1,6 @@
 {
   "language": "言語",
+  "autoLanguage": "ブラウザーに合わせる",
   "project": "プロジェクトメニュー",
   "launch": "紹介動画",
   "untitled": "無題のプロジェクト",

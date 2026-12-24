@@ -46,6 +46,8 @@ All lengths support landscape (1280 × 720), portrait (720 × 1280) and square (
 
 English, 简体中文, 繁體中文, 日本語, 한국어 and Español are included. On first use, LaunchStudio tries browser languages in order, then the browser default, then English. An explicit choice in the globe menu takes precedence and persists in local storage. Changing languages updates the demo and the document language while preserving user text.
 
+Choose **Follow browser** to clear this preference. The editor then responds to browser language changes while keeping your captions and playhead position.
+
 Each language has its own JSON file in [src/locales](src/locales). Use [en.json](src/locales/en.json) as the key list and preserve placeholders such as `{name}`. Missing values fall back to English. Locale matching lives in [i18n.ts](src/i18n.ts). The preview and encoder share [timeline calculations](src/project.ts) and the [frame renderer](src/render/video.ts).
 
 ## Verify changes

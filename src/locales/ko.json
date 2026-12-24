@@ -1,5 +1,6 @@
 {
   "language": "언어",
+  "autoLanguage": "브라우저 언어 사용",
   "project": "프로젝트 메뉴",
   "launch": "출시 영상",
   "untitled": "제목 없는 프로젝트",

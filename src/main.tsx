@@ -54,17 +54,25 @@ const uploads: Assets = new Map()
 const screenNames = ['demo0', 'demo1', 'demo2']
 type Modal = 'new' | 'reset' | 'rename' | 'export' | null
 
-function initialLanguage() {
-  let saved = null
+function initialPreference(): Locale | 'auto' {
   try {
-    saved = localStorage.getItem(localeKey)
+    const saved = localStorage.getItem(localeKey)
+    if (saved && Object.hasOwn(names, saved)) return saved as Locale
   } catch {
     /* Private session */
   }
-  return detect(navigator.languages ?? [], navigator.language, saved)
+  return 'auto'
 }
+const browserLanguage = () => detect(navigator.languages ?? [], navigator.language)
 function App({ initial, storage }: { initial: Project; storage: boolean }) {
-  const [locale, setLocale] = useState(initialLanguage)
+  const [preference, setPreference] = useState(initialPreference)
+  const [automatic, setAutomatic] = useState(browserLanguage)
+  const locale = preference === 'auto' ? automatic : preference
+  useEffect(() => {
+    const refresh = () => setAutomatic(browserLanguage())
+    window.addEventListener('languagechange', refresh)
+    return () => window.removeEventListener('languagechange', refresh)
+  }, [])
   const t = useMemo(() => translator(locale), [locale])
   const [p, setProject] = useState(initial)
   const [status, setStatus] = useState<'saving' | 'saved' | 'unsaved'>(
@@ -301,12 +309,14 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
           <Selector
             className="language"
             label={t('language')}
-            value={locale}
-            options={names}
+            value={preference}
+            displayValue={names[locale]}
+            options={{ auto: t('autoLanguage') + ' · ' + names[automatic], ...names }}
             onChange={(lang) => {
-              setLocale(lang as Locale)
+              setPreference(lang as Locale | 'auto')
               try {
-                localStorage.setItem(localeKey, lang)
+                if (lang === 'auto') localStorage.removeItem(localeKey)
+                else localStorage.setItem(localeKey, lang)
               } catch {
                 /* Session only */
               }

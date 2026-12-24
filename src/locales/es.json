@@ -1,5 +1,6 @@
 {
   "language": "Idioma",
+  "autoLanguage": "Usar idioma del navegador",
   "project": "Menú del proyecto",
   "launch": "Lanzamiento",
   "untitled": "Proyecto sin título",

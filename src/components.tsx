@@ -35,6 +35,7 @@ export function IconButton({
 export function Selector({
   label,
   value,
+  displayValue,
   options,
   onChange,
   children,
@@ -42,6 +43,7 @@ export function Selector({
 }: {
   label: string
   value: string
+  displayValue?: string
   options: Record<string, string>
   onChange: (value: string) => void
   children?: ReactNode
@@ -50,7 +52,7 @@ export function Selector({
   return (
     <label className={'selector ' + className} title={label}>
       {children}
-      <span>{options[value]}</span>
+      <span>{displayValue ?? options[value]}</span>
       <ChevronDown size={14} />
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
         {Object.entries(options).map(([key, name]) => (
