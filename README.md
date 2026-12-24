@@ -17,6 +17,8 @@ npm run dev
 
 Open [localhost:4316](http://localhost:4316). For a production build, run `npm run build`. Stop the development server before running `npm run preview` on the same port.
 
+Serve the whole `dist/` directory at the root of a static site or in a subdirectory such as `/LaunchStudio/`. The scripts, styles and logo use relative URLs. Use HTTPS or localhost for browser video encoding.
+
 ## Make a video
 
 1. Press Play to see **Orbit**, a fictional workspace with an original logo and three interfaces drawn in Canvas. Use the project title menu to rename it, start a new project or reload the demo.

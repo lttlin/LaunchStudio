@@ -250,7 +250,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
       <header>
         <div className="row left">
           <div className="wordmark">
-            <img src="/mark.svg" alt="" />
+            <img src="./mark.svg" alt="" />
             LaunchStudio
           </div>
           <div className="row history">
