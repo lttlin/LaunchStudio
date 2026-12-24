@@ -172,7 +172,6 @@ export function Timeline({ video, time, seek, select, index, add, transition, pl
                   <button
                     className="clip"
                     aria-pressed={index === i}
-                    aria-label={i + 1 + ' ' + t(scene.layout)}
                     onPointerDown={(e) => {
                       start.current = e.clientX
                       e.currentTarget.setPointerCapture(e.pointerId)

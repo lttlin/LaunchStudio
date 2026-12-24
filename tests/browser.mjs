@@ -205,6 +205,7 @@ async function editor() {
     await page.locator('.import small').waitFor()
   }
   const title = async () => page.locator('.project-label span').textContent()
+  assert.equal(await button('01 Intro 3s').count(), 1)
   await page.route('https://api.github.com/repos/studio/example', (route) =>
     route.fulfill({
       json: { name: 'Paper', description: 'Make notes.' },
@@ -240,12 +241,12 @@ async function editor() {
   await page.locator('.suggest').click()
   assert.equal(await name.inputValue(), 'blocked.example')
   assert.equal(await tagline.inputValue(), 'Your thoughts.')
-  await button('Project menu').click()
+  await button((await title()) + ' · Project menu').click()
   await button('Rename project').click()
   await page.locator('dialog input').fill('My project')
   await page.locator('dialog .primary').click()
   assert.equal(await title(), 'My project')
-  await button('Project menu').click()
+  await button('My project · Project menu').click()
   await button('New project').click()
   await page.locator('dialog .primary').click()
   assert.equal(await name.inputValue(), '')

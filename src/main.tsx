@@ -265,7 +265,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
         <div className="project">
           <button
             className="project-label"
-            aria-label={t('project')}
+            aria-label={title + ' · ' + t('project')}
             aria-expanded={menu}
             onClick={() => setMenu(!menu)}
           >

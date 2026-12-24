@@ -893,12 +893,14 @@ input[type='range']::-moz-range-thumb {
 }
 @container (max-width:120px) {
   .clip-label span:first-child {
-    display: none;
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 @container (max-width:65px) {
   .clip-label span:last-child {
-    display: none;
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 .joint {
