@@ -20,6 +20,7 @@
   "scene": "鏡頭",
   "style": "風格",
   "url": "從網址匯入",
+  "urlPrivacy": "匯入前會移除網址中的查詢參數和片段。",
   "urlHint": "GitHub 儲存庫或產品網址",
   "import": "匯入產品名稱與標語",
   "invalidUrl": "請輸入公開網站或 GitHub 儲存庫的網址。",

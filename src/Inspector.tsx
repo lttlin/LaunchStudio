@@ -34,7 +34,7 @@ import {
 import { artwork } from './render/art.ts'
 import { fonts, type Video } from './render/video.ts'
 import { IconButton, Range, Selector, useT } from './components.tsx'
-import { importProduct, suggestName } from './import.ts'
+import { importProduct, suggestName, withoutParameters } from './import.ts'
 import { prepare } from './storage.ts'
 import type { Key } from './i18n.ts'
 
@@ -144,6 +144,7 @@ function Product({ video, change, uploads }: Props) {
   async function load() {
     const job = new AbortController()
     request.current = job
+    setUrl(withoutParameters(url))
     busy(true)
     message(undefined)
     try {
@@ -220,6 +221,9 @@ function Product({ video, change, uploads }: Props) {
             <Link2 size={17} />
             <input
               aria-label={t('url')}
+              aria-describedby={/[?#]/.test(url) ? 'url-privacy' : undefined}
+              autoComplete="off"
+              spellCheck={false}
               value={url}
               placeholder={t('urlHint')}
               onChange={(e) => {
@@ -237,6 +241,7 @@ function Product({ video, change, uploads }: Props) {
               {waiting ? <LoaderCircle className="spin" /> : <ArrowRight />}
             </IconButton>
           </div>
+          {/[?#]/.test(url) && <small id="url-privacy">{t('urlPrivacy')}</small>}
           {status && (
             <small role="status" className={status === 'imported' ? 'success' : 'error'}>
               {t(status)}

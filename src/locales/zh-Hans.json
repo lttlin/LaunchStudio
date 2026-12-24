@@ -20,6 +20,7 @@
   "scene": "镜头",
   "style": "风格",
   "url": "从链接导入",
+  "urlPrivacy": "导入前会移除网址中的查询参数和片段。",
   "urlHint": "GitHub 仓库或产品网址",
   "import": "导入产品名和标语",
   "invalidUrl": "请输入公开的产品网址或 GitHub 仓库链接。",

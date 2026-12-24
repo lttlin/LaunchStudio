@@ -20,6 +20,7 @@
   "scene": "Scene",
   "style": "Style",
   "url": "Import from URL",
+  "urlPrivacy": "Query parameters and fragments are removed before import.",
   "urlHint": "GitHub repo or website",
   "import": "Import name and tagline",
   "invalidUrl": "Enter a public website or GitHub repository URL.",

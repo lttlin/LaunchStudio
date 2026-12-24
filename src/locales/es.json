@@ -20,6 +20,7 @@
   "scene": "Escena",
   "style": "Estilo",
   "url": "Importar desde URL",
+  "urlPrivacy": "Antes de importar se quitan los parámetros de consulta y el fragmento.",
   "urlHint": "Repositorio de GitHub o sitio web",
   "import": "Importar nombre y eslogan",
   "invalidUrl": "Introduce una URL pública de un sitio o repositorio de GitHub.",

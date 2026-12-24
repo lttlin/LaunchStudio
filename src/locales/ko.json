@@ -20,6 +20,7 @@
   "scene": "장면",
   "style": "스타일",
   "url": "URL에서 가져오기",
+  "urlPrivacy": "가져오기 전에 쿼리 매개변수와 프래그먼트를 제거합니다.",
   "urlHint": "GitHub 저장소 또는 웹사이트",
   "import": "제품 이름과 슬로건 가져오기",
   "invalidUrl": "공개 웹사이트 또는 GitHub 저장소 URL을 입력하세요.",

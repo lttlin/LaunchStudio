@@ -127,6 +127,16 @@ test('metadata URLs use public repository API or simple page fetch', () => {
     assert.throws(() => sourceFor(input))
 })
 
+test('URL import drops the query and fragment while preserving escaped path characters', () => {
+  for (const input of [
+    'https://example.org/public%3Fdemo?preview=1#title',
+    'example.org/public%3Fdemo?next=https://example.com/detail',
+    'https://example.org/public%3Fdemo#section?ref=1',
+  ])
+    assert.equal(sourceFor(input).href, 'https://example.org/public%3Fdemo')
+  assert.throws(() => sourceFor('?next=https://example.org'))
+})
+
 test('minimum shot length survives reducing a 30 second sequence to 7 seconds', () => {
   const p = newProject()
   p.duration = 30

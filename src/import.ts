@@ -1,6 +1,11 @@
+// Strip the query first. Even a scheme in a query value must not affect parsing.
+export function withoutParameters(input: string) {
+  return input.trim().split(/[?#]/, 1)[0]
+}
+
 // Request only the public URL supplied in the editor. Never forward cookies.
 export function sourceFor(input: string) {
-  const raw = input.trim()
+  const raw = withoutParameters(input)
   const url = new URL(raw.includes('://') ? raw : 'https://' + raw)
   if (
     !/^https?:$/.test(url.protocol) ||
@@ -17,7 +22,6 @@ export function sourceFor(input: string) {
       throw Error('invalidUrl')
     return { href: 'https://api.github.com/repos/' + owner + '/' + repo, github: true }
   }
-  url.hash = ''
   return { href: url.href, github: false }
 }
 
@@ -66,6 +70,7 @@ export async function importProduct(input: string, signal: AbortSignal) {
   }
   const res = await fetch(src.href, {
     credentials: 'omit',
+    cache: 'no-store',
     referrerPolicy: 'no-referrer',
     signal: AbortSignal.any([signal, AbortSignal.timeout(9000)]),
   })

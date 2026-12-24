@@ -20,6 +20,7 @@
   "scene": "シーン",
   "style": "スタイル",
   "url": "URL から読み込み",
+  "urlPrivacy": "読み込む前にクエリパラメーターとフラグメントを削除します。",
   "urlHint": "GitHub リポジトリまたはサイト",
   "import": "製品名とキャッチコピーを取得",
   "invalidUrl": "公開サイトか GitHub リポジトリの URL を入力してください。",

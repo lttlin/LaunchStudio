@@ -37,6 +37,7 @@ All lengths support landscape (1280 × 720), portrait (720 × 1280) and square (
 
 - One current project, including images, is saved in IndexedDB for this browser and origin. Starting a new project or loading the demo replaces it. Undo history lasts for the session. Clearing site data removes the project.
 - The editor sends a request only when you initiate a URL import. Public GitHub links use the anonymous repository API. Website import reads title and description metadata directly, without credentials or a proxy. It does not fetch site artwork. A blocked cross-origin request, missing metadata or rate limit leaves the existing fields intact. Take the suggested name from the URL or fill the fields manually.
+- Paste a public address only. The importer drops the query and fragment, rejects embedded login details and sends no referrer. URLs that require query parameters may resolve to a different page. Keep private data out of the hostname and path.
 - Use images you have permission to use. Long captions wrap at word and grapheme boundaries. Very long text is shortened with an ellipsis. Check the preview in your output aspect ratio. Font availability varies by system.
 
 ## Languages and contributions
