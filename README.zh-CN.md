@@ -1,5 +1,7 @@
 # LaunchStudio
 
+**[在线试用 ↗](https://lttlin.github.io/LaunchStudio/)** · [上手示例](https://lttlin.github.io/zh/tools/launchstudio/) · [全部工具](https://lttlin.github.io/zh/)
+
 [English](README.md)
 
 用产品截图、Logo、标语和品牌色制作一段无声宣传视频。编辑镜头、拖动时间轴、预览和下载成片都可以在浏览器中完成，无需账号或付费密钥。

@@ -1,5 +1,7 @@
 # LaunchStudio
 
+**[Live demo ↗](https://lttlin.github.io/LaunchStudio/)** · [Quick guide](https://lttlin.github.io/tools/launchstudio/) · [All tools](https://lttlin.github.io/)
+
 [简体中文](README.zh-CN.md)
 
 Create a short, silent product video from screenshots, a logo, a tagline and a brand color. Edit the shots, scrub the timeline, then render and download the video in your browser. No account or paid API key is required.
