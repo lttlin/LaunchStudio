@@ -250,6 +250,10 @@ header {
 .popup button svg {
   color: #acadb5;
 }
+.project .popup {
+  max-height: calc(100dvh - 86px);
+  overflow-y: auto;
+}
 .status {
   font-size: 12px;
   display: flex;
@@ -998,6 +1002,26 @@ dialog p {
 .end {
   justify-content: flex-end;
   margin-top: 25px;
+}
+.project-file {
+  display: grid;
+  gap: 15px;
+  overflow-wrap: anywhere;
+}
+.project-file .end {
+  margin-top: 0;
+  flex-wrap: wrap;
+}
+.file-details {
+  display: grid;
+  gap: 5px;
+  border-radius: 9px;
+  padding: 12px;
+  background: #101115;
+}
+.file-details span {
+  font-size: 12px;
+  color: #bebfc9;
 }
 .result {
   margin-top: 26px;

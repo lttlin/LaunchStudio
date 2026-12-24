@@ -161,6 +161,22 @@ async function languages() {
             .concat(document.documentElement.scrollWidth > innerWidth ? ['page'] : [])
         })
         assert.deepEqual(overflow, [], lang + ' ' + width + ' ' + overflow)
+        if (width === 320) {
+          await page.locator('.project-label').click()
+          const inside = async (selector) => {
+            const box = await page.locator(selector).boundingBox()
+            assert.ok(box && box.x >= -1 && box.x + box.width <= width + 1, lang + ' ' + selector)
+          }
+          await inside('.project .popup')
+          await page.getByRole('button', { name: t.openProject, exact: true }).click()
+          await inside('dialog .project-file .primary')
+          await page.getByRole('button', { name: t.cancel, exact: true }).click()
+          await page.locator('.project-label').click()
+          await page.getByRole('button', { name: t.saveProject, exact: true }).click()
+          await page.locator('dialog a').waitFor()
+          await inside('dialog a')
+          await page.keyboard.press('Escape')
+        }
         if (width === 390 || width === 1440)
           await page.screenshot({ path: folder + '/' + lang + '-' + width + '.png' })
       }
@@ -195,6 +211,69 @@ async function languages() {
   assert.equal(await page.locator('textarea').inputValue(), '一緒に始めよう。 오늘부터 시작해요!')
   await page.close()
   console.log('Manual language, project and caption survived switching and reload.')
+}
+
+async function portableProject(page) {
+  const select = async (label) => {
+    await page.locator('.project-label').click()
+    await page.getByRole('button', { name: label, exact: true }).click()
+  }
+  const current = page.getByRole('textbox', { name: 'Product name', exact: true })
+  await page.getByRole('button', { name: 'Product', exact: true }).click()
+  const originalName = await current.inputValue()
+  await page
+    .getByRole('textbox', { name: 'Import from URL' })
+    .fill('https://example.org/unsubmitted')
+  await select('Save project file')
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('dialog a').click(),
+  ])
+  assert.equal(download.suggestedFilename(), 'LaunchStudio.launchstudio')
+  const buffer = readFileSync(await download.path())
+  const file = { name: download.suggestedFilename(), mimeType: 'application/json', buffer }
+  const data = JSON.parse(buffer)
+  assert.doesNotMatch(buffer.toString(), /unsubmitted|mark\.png|screen\.png/)
+  assert.match(data.project.logo, /^data:image\/png/)
+  assert.match(data.project.images[0], /^data:image\/(png|webp)/)
+  await page.keyboard.press('Escape')
+  await select('New project')
+  await page.locator('dialog .primary').click()
+  await current.fill('Keep this edit')
+  const traffic = []
+  page.on('request', (req) => {
+    if (/^https?:/.test(req.url())) traffic.push(req.url())
+  })
+  await select('Open project')
+  const picker = page.locator('dialog input[type=file]')
+  const replace = page.locator('dialog .primary')
+  for (const src of ['https://example.org/unwanted.png', data.project.logo.slice(0, 66) + 'AAAA']) {
+    const broken = { ...data, project: { ...data.project, logo: src } }
+    await picker.setInputFiles({ ...file, buffer: Buffer.from(JSON.stringify(broken)) })
+    await page.locator('dialog .error').waitFor()
+    assert.equal(await replace.isEnabled(), false)
+  }
+  await picker.setInputFiles(file)
+  await page.locator('dialog .file-details').waitFor()
+  await page.keyboard.press('Escape')
+  assert.equal(await current.inputValue(), 'Keep this edit')
+  await select('Open project')
+  await picker.setInputFiles(file)
+  await replace.click()
+  await page.locator('.logo-image img').waitFor()
+  await page.locator('.shot img').waitFor()
+  assert.equal(await current.inputValue(), originalName)
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  assert.equal(await current.inputValue(), 'Keep this edit')
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  assert.equal(await current.inputValue(), originalName)
+  assert.deepEqual(traffic, [])
+  await page.locator('.saved').waitFor()
+  await page.reload()
+  await page.locator('.shot img').waitFor()
+  await page.locator('.clip').nth(1).click()
+  assert.equal(await page.locator('textarea').inputValue(), '我们的计划，清晰可见。')
+  console.log('Local project, images, invalid input, cancel, restore, undo and reloading passed.')
 }
 
 async function editor() {
@@ -327,6 +406,7 @@ async function editor() {
   await page.locator('.clip').nth(1).click()
   assert.equal(await page.locator('textarea').inputValue(), '我们的计划，清晰可见。')
   await page.screenshot({ path: folder + '/custom.png' })
+  await portableProject(page)
   await button('Export video').click()
   await button('Cancel').click()
   await exportFile(page, 7, '16:9', 'custom')

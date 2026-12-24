@@ -35,9 +35,17 @@ Serve the whole `dist/` directory at the root of a static site or in a subdirect
 
 All lengths support landscape (1280 × 720), portrait (720 × 1280) and square (1080 × 1080). The editor uses WebCodecs via Mediabunny, preferring H.264 in MP4 and falling back to VP9 in WebM if available. There is no audio track. Frames render in memory. Encoding support and memory limits depend on the browser and device.
 
+## Move an editable project to another browser
+
+1. Open the project title menu, choose **Save project file**, then **Download**. A `.launchstudio` file keeps the text, shot order, timing, transitions, visual settings, logo and screenshots. Keep it alongside the finished video if you expect to edit it later.
+2. In another browser, open the same menu and choose **Open project**. Pick the file and check the title, aspect ratio, duration and screenshot count. The editor checks the file and decodes the images locally before enabling the final button.
+3. Choose **Open project** to replace the current edit. Cancel leaves it untouched. Undo restores the previous edit until the page reloads. Wait for **Saved locally** before reloading. If storage is unavailable, download a file before closing.
+
+The version 1 [project format](src/projectFile.ts) is unencrypted JSON up to 128 MiB. It contains every screenshot in the project, even unused ones. Check the contents before sharing. The URL input, original upload filenames, language preference and undo history stay out of the file. Built-in sample text follows the destination language until you edit it. Remote image addresses are rejected.
+
 ## Local data and URL import
 
-- One current project, including images, is saved in IndexedDB for this browser and origin. Starting a new project or loading the demo replaces it. Undo history lasts for the session. Clearing site data removes the project.
+- One current project, including images, is saved in IndexedDB for this browser and origin. Starting a new project, opening a file or loading the demo replaces it. Clearing site data removes the local copy. Download a backup before changing browsers, domains or ports.
 - The editor sends a request only when you initiate a URL import. Public GitHub links use the anonymous repository API. Website import reads title and description metadata directly, without credentials or a proxy. It does not fetch site artwork. A blocked cross-origin request, missing metadata or rate limit leaves the existing fields intact. Take the suggested name from the URL or fill the fields manually.
 - Paste a public address only. The importer drops the query and fragment, rejects embedded login details and sends no referrer. URLs that require query parameters may resolve to a different page. Keep private data out of the hostname and path.
 - Use images you have permission to use. Long captions wrap at word and grapheme boundaries. Very long text is shortened with an ellipsis. Check the preview in your output aspect ratio. Font availability varies by system.

@@ -7,6 +7,7 @@ import {
   CloudOff,
   Download,
   FilePlus2,
+  FolderOpen,
   Globe2,
   Maximize,
   Minimize,
@@ -17,6 +18,7 @@ import {
   Redo2,
   Repeat,
   RotateCcw,
+  Save,
   SkipBack,
   SkipForward,
   Smartphone,
@@ -48,11 +50,13 @@ import { Selector, IconButton, Language, Dialog } from './components.tsx'
 import { Inspector, type Tab } from './Inspector.tsx'
 import { Timeline } from './Timeline.tsx'
 import { ExportDialog } from './ExportDialog.tsx'
+import { ProjectDialog, type ProjectAction } from './ProjectDialog.tsx'
+import { projectFields } from './projectFile.ts'
 import './app.css'
 
 const uploads: Assets = new Map()
 const screenNames = ['demo0', 'demo1', 'demo2']
-type Modal = 'new' | 'reset' | 'rename' | 'export' | null
+type Modal = 'new' | 'reset' | 'rename' | 'export' | ProjectAction | null
 
 function initialPreference(): Locale | 'auto' {
   try {
@@ -74,10 +78,21 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
     return () => window.removeEventListener('languagechange', refresh)
   }, [])
   const t = useMemo(() => translator(locale), [locale])
-  const [p, setProject] = useState(initial)
-  const [status, setStatus] = useState<'saving' | 'saved' | 'unsaved'>(
-    storage ? 'saved' : 'unsaved',
-  )
+  // Even undo and redo of the same object create a distinct write. Never display
+  // a previous transaction's success while this version is waiting for its turn.
+  const [revision, setRevision] = useState({ project: initial })
+  const p = revision.project
+  const [written, setWritten] = useState<{ revision: typeof revision; ok: boolean }>()
+  const status = !storage
+    ? 'unsaved'
+    : written?.revision !== revision
+      ? 'saving'
+      : written.ok
+        ? 'saved'
+        : 'unsaved'
+  function setProject(project: Project) {
+    setRevision({ project })
+  }
   const history = useRef<{ past: Project[]; future: Project[]; group?: string; stamp: number }>({
     past: [],
     future: [],
@@ -124,18 +139,17 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
     for (const key of uploads.keys()) if (!referenced.has(key)) uploads.delete(key)
     if (!storage) return
     let active = true
-    setStatus('saving')
     persist(p)
       .then(() => {
-        if (active) setStatus('saved')
+        if (active) setWritten({ revision, ok: true })
       })
       .catch(() => {
-        if (active) setStatus('unsaved')
+        if (active) setWritten({ revision, ok: false })
       })
     return () => {
       active = false
     }
-  }, [p, storage])
+  }, [revision, storage])
   useEffect(() => {
     if (!playing) return
     let id = 0,
@@ -216,6 +230,13 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
     setMenu(false)
     show(which)
   }
+  function replaceProject(next: Project, assets?: Assets) {
+    assets?.forEach((asset, id) => uploads.set(id, asset))
+    change(next, undefined, 0)
+    resetPanel(generation + 1)
+    setTab('product')
+    show(null)
+  }
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (modal) return
@@ -285,6 +306,14 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
               <button onClick={() => open('rename')}>
                 <Pencil />
                 {t('rename')}
+              </button>
+              <button onClick={() => open('saveProject')}>
+                <Save />
+                {t('saveProject')}
+              </button>
+              <button onClick={() => open('openProject')}>
+                <FolderOpen />
+                {t('openProject')}
               </button>
               <button onClick={() => open('new')}>
                 <FilePlus2 />
@@ -438,19 +467,23 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
         />
       </main>
       {modal === 'export' && <ExportDialog video={video} close={() => show(null)} />}
-      {modal && modal !== 'export' && (
+      {(modal === 'openProject' || modal === 'saveProject') && (
+        <ProjectDialog
+          action={modal}
+          project={p}
+          close={() => show(null)}
+          restore={replaceProject}
+        />
+      )}
+      {(modal === 'rename' || modal === 'new' || modal === 'reset') && (
         <Dialog title={t(modal)} close={() => show(null)}>
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              if (modal === 'rename')
+              if (modal === 'rename') {
                 change({ title: String(new FormData(e.currentTarget).get('title')).trim() })
-              else {
-                change(newProject(modal === 'reset'), undefined, 0)
-                resetPanel(generation + 1)
-                setTab('product')
-              }
-              show(null)
+                show(null)
+              } else replaceProject(newProject(modal === 'reset'))
             }}
           >
             {modal === 'rename' ? (
@@ -485,8 +518,9 @@ async function start() {
   try {
     const saved = await readProject()
     if (saved) {
-      await hydrate(saved, uploads)
-      initial = saved
+      const checked = projectFields(saved)
+      await hydrate(checked, uploads)
+      initial = checked
     }
   } catch {
     storage = false
