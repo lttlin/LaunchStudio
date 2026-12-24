@@ -49,6 +49,7 @@ import { logoCanvas } from './render/art.ts'
 import { Selector, IconButton, Language, Dialog } from './components.tsx'
 import { Inspector, type Tab } from './Inspector.tsx'
 import { Timeline } from './Timeline.tsx'
+import { CoverButton } from './CoverButton.tsx'
 import { ExportDialog } from './ExportDialog.tsx'
 import { ProjectDialog, type ProjectAction } from './ProjectDialog.tsx'
 import { projectFields } from './projectFile.ts'
@@ -103,6 +104,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
   const [generation, resetPanel] = useState(0)
   const [menu, setMenu] = useState(false)
   const [modal, show] = useState<Modal>(null)
+  const [preparing, setPreparing] = useState(false)
   const [expanded, expand] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [loop, setLoop] = useState(false)
@@ -114,17 +116,17 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
   const { index } = frameAt(p, time)
   const demoAssets = useMemo(() => {
     const items: Assets = new Map([['orbit', logoCanvas()]])
-    screenNames.forEach((key, i) => items.set(key, demoScreen(i, t)))
+    screenNames.forEach((key, i) => items.set(key, demoScreen(i, t, locale)))
     return items
-  }, [t])
+  }, [t, locale])
   const video = useMemo(() => {
     const assets = new Map(demoAssets)
     for (const id of [p.logo, ...p.images]) {
       const item = uploads.get(id)
       if (item) assets.set(id, item)
     }
-    return { p, t, assets }
-  }, [demoAssets, p, t])
+    return { p, t, assets, locale }
+  }, [demoAssets, p, t, locale])
   useLayoutEffect(() => {
     document.documentElement.lang = locale
     document.title = titleOf(p, t) + ' · LaunchStudio'
@@ -368,7 +370,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
       <main>
         <Inspector
           key={generation}
-          {...{ video, uploads, change, edit, index, arrange, tab, setTab }}
+          {...{ video, uploads, change, edit, index, arrange, tab, setTab, setPreparing }}
         />
         <div className={'stage ' + (expanded ? 'expanded' : '')}>
           <div className="toolbar row spread">
@@ -390,12 +392,15 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
                 <Clock3 size={15} />
               </Selector>
             </div>
-            <IconButton
-              label={t(expanded ? 'collapse' : 'expand')}
-              onClick={() => expand(!expanded)}
-            >
-              {expanded ? <Minimize /> : <Maximize />}
-            </IconButton>
+            <div className="row">
+              <CoverButton video={video} time={time} empty={empty} preparing={preparing} />
+              <IconButton
+                label={t(expanded ? 'collapse' : 'expand')}
+                onClick={() => expand(!expanded)}
+              >
+                {expanded ? <Minimize /> : <Maximize />}
+              </IconButton>
+            </div>
           </div>
           <div className="screen">
             {empty && (

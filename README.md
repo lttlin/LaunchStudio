@@ -37,6 +37,12 @@ Serve the whole `dist/` directory at the root of a static site or in a subdirect
 
 All lengths support landscape (1280 × 720), portrait (720 × 1280) and square (1080 × 1080). The editor uses WebCodecs via Mediabunny, preferring H.264 in MP4 and falling back to VP9 in WebM if available. There is no audio track. Frames render in memory. Encoding support and memory limits depend on the browser and device.
 
+## Save a PNG cover
+
+Move the playhead to the frame you want, then click **Export PNG cover** above the preview (**PNG** on small screens). The browser downloads `LaunchStudio-cover.png`. The image uses the video's full resolution, including the current transition, captions and styling. The preview size on screen has no effect on the file.
+
+You can capture a frame during playback without pausing or moving the playhead. The editor draws the frame locally at the instant you click, without a video encoder or network request. Wait for pending imports or image uploads to finish. If you change the project before the PNG is ready, export again to capture the updated frame. If the automatic download is blocked, use **Download PNG** in the notification.
+
 ## Move an editable project to another browser
 
 1. Open the project title menu, choose **Save project file**, then **Download**. A `.launchstudio` file keeps the text, shot order, timing, transitions, visual settings, logo and screenshots. Keep it alongside the finished video if you expect to edit it later.
@@ -69,7 +75,7 @@ npm run build
 npm run test:browser
 ```
 
-The browser suite requires Chrome, FFmpeg and ffprobe on the test machine. It uses isolated Playwright contexts, local URL response fixtures and generated test images. It covers language matching and persistence, narrow screens, editing, uploads and real downloads. It decodes all nine duration and aspect ratio combinations plus a custom project, checking streams, dimensions, duration, frame count and image changes. Local test artifacts go in `output/playwright/launchstudio/`. Set `STUDIO_URL` to test another local server or `CHROME_CHANNEL` to choose an installed Chromium browser channel.
+The browser suite requires Chrome, FFmpeg and ffprobe on the test machine. It uses isolated Playwright contexts, local URL response fixtures and generated test images. It covers language matching and persistence, narrow screens, editing, uploads and real downloads. It compares decoded PNG covers with the preview at the start, end and during transitions in all three aspect ratios. It also checks editing during capture, delayed uploads and download recovery. It decodes all nine duration and aspect ratio combinations plus a custom project, checking streams, dimensions, duration, frame count and image changes. Local test artifacts go in `output/playwright/launchstudio/`. Set `STUDIO_URL` to test another local server or `CHROME_CHANNEL` to choose an installed Chromium browser channel.
 
 ## License
 

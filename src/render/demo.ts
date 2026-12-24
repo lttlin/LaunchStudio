@@ -1,9 +1,10 @@
 import { box, orbit, surface } from './art.ts'
-import type { Key, Translate } from '../i18n.ts'
+import type { Key, Locale, Translate } from '../i18n.ts'
 
-export function demoScreen(number: number, t: Translate) {
+export function demoScreen(number: number, t: Translate, locale: Locale) {
   const dark = number === 1
   const c = surface(1200, 760)
+  c.canvas.lang = locale
   const ink = dark ? '#f4f2ff' : '#19192b',
     muted = dark ? '#a09ead' : '#717182',
     paper = dark ? '#18171e' : 'white'

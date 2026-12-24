@@ -623,6 +623,56 @@ small.success {
 .transport {
   padding: 0 24px;
 }
+.cover {
+  position: relative;
+}
+.cover-trigger span:last-child {
+  display: none;
+}
+.cover-notice {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 4;
+  width: min(284px, calc(100vw - 68px));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--panel);
+  padding: 14px;
+  border: 1px solid #3a3a40;
+  border-radius: 11px;
+  box-shadow: 0 6px 24px #0005;
+  animation: appear 0.15s ease;
+}
+.cover-notice > svg {
+  color: var(--accent);
+}
+.cover-notice .lucide-triangle-alert {
+  color: #feb781;
+}
+.cover-notice strong {
+  display: block;
+  font-weight: 550;
+}
+.cover-notice small {
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.cover-notice a,
+.cover-notice button:not(.icon) {
+  color: var(--accent);
+  font-size: 12px;
+  margin-top: 8px;
+}
+.cover-notice a:hover,
+.cover-notice button:not(.icon):hover {
+  text-decoration: underline;
+}
+.toolbar .cover-notice .icon {
+  margin: -7px -7px 0 auto;
+}
+.toolbar .cover-trigger,
 .toolbar .selector {
   height: 32px;
   min-height: 32px;
@@ -649,6 +699,8 @@ small.success {
   padding: 0 36px;
 }
 .screen canvas {
+  /* Match the detached canvases used by video and PNG, including glyph edges. */
+  -webkit-font-smoothing: auto;
   display: block;
   width: auto;
   height: auto;
@@ -1259,6 +1311,18 @@ progress {
   .screen {
     padding: 0 16px;
   }
+  .cover-notice {
+    position: fixed;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    top: auto;
+    width: min(320px, calc(100vw - 32px));
+    z-index: 6;
+  }
+  .stage.expanded .cover-notice {
+    bottom: 58px;
+  }
+  .toolbar .cover-trigger,
   .toolbar .selector {
     min-height: 29px;
     height: 29px;
@@ -1415,9 +1479,24 @@ progress {
   }
   .history {
     position: absolute;
-    right: 50px;
+    right: 120px;
     top: calc(100% + 13px);
     border: none;
+  }
+  .toolbar .cover-trigger {
+    padding: 0 8px;
+    gap: 5px;
+  }
+  .cover-trigger span:first-of-type,
+  .toolbar .selector svg:first-child {
+    display: none;
+  }
+  .cover-trigger span:last-child {
+    display: inline;
+  }
+  .toolbar .selector {
+    padding: 0 7px;
+    gap: 5px;
   }
   .history .icon {
     width: 31px;
@@ -1486,9 +1565,11 @@ progress {
     width: 21px;
     height: 21px;
   }
-  .toolbar .selector {
-    padding: 0 7px;
-    gap: 5px;
+  .history {
+    right: 100px;
+  }
+  .cover-trigger svg {
+    display: none;
   }
   .project-label {
     max-width: 42vw;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -44,6 +44,7 @@ type Change = (patch: Partial<Project>, group?: string) => void
 type Common = { video: Video; change: Change }
 type Props = Common & {
   uploads: Video['assets']
+  setPreparing: (pending: boolean) => void
   tab: Tab
   setTab: (v: Tab) => void
   index: number
@@ -118,7 +119,7 @@ function source(item: HTMLCanvasElement | HTMLImageElement | undefined, key: str
   if (!thumbnails.has(item)) thumbnails.set(item, item.toDataURL())
   return thumbnails.get(item)!
 }
-function Product({ video, change, uploads }: Props) {
+function Product({ video, change, uploads, setPreparing }: Props) {
   const { p, t, assets } = video
   const [url, setUrl] = useState('')
   const [status, message] = useState<Key>()
@@ -129,6 +130,10 @@ function Product({ video, change, uploads }: Props) {
   const request = useRef<AbortController | null>(null)
   const logoInput = useRef<HTMLInputElement>(null),
     imageInput = useRef<HTMLInputElement>(null)
+  useLayoutEffect(() => {
+    setPreparing(waiting || uploading)
+    return () => setPreparing(false)
+  }, [waiting, uploading, setPreparing])
   useEffect(() => () => request.current?.abort(), [p])
   const suggestion = status === 'importError' ? suggestName(url) : ''
   function applyProduct(name: string, tagline?: string) {

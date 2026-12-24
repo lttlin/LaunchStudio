@@ -1,5 +1,5 @@
 import { frameAt, captionOf, sizes, type Project, type Scene } from '../project.ts'
-import type { Translate } from '../i18n.ts'
+import type { Locale, Translate } from '../i18n.ts'
 import { artwork, box, onDark, orbit, surface, type Ctx } from './art.ts'
 import { wrap, ellipsis } from './text.ts'
 
@@ -14,6 +14,7 @@ export interface Video {
   p: Project
   assets: Assets
   t: Translate
+  locale: Locale
 }
 
 function textBlock(
@@ -106,6 +107,9 @@ function screen(c: Ctx, img: Media, x: number, y: number, w: number, h: number, 
 }
 
 function compose(c: Ctx, v: Video, scene: Scene, progress: number) {
+  // Detached output and transition canvases do not inherit the document language.
+  // Set it before measuring text so regional CJK glyphs match the preview.
+  if (c.canvas.lang !== v.locale) c.canvas.lang = v.locale
   const { p, assets, t } = v
   const [w, h] = sizes[p.ratio]
   const small = Math.min(w, h),

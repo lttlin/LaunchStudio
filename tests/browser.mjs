@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { checkCover, covers } from './covers.mjs'
 
 const url = process.env.STUDIO_URL || 'http://localhost:4316'
 const folder = 'output/playwright/launchstudio'
@@ -111,6 +112,9 @@ async function codecFallback() {
   await page.locator('.export').click()
   await page.locator('dialog .error').waitFor()
   assert.ok((await page.locator('dialog .error').innerText()).includes(dict('zh-Hans').unsupported))
+  await page.keyboard.press('Escape')
+  await page.locator('dialog').waitFor({ state: 'detached' })
+  await checkCover(page, folder, 'without-video-encoder')
   await page.close()
   console.log('WebM fallback and localized encoder error passed.')
 }
@@ -138,6 +142,7 @@ async function languages() {
     assert.equal(await page.locator('.language select').inputValue(), 'auto')
     assert.equal(await page.locator('fieldset input').nth(1).inputValue(), t.demoTag)
     assert.equal(await page.locator('.export').getAttribute('aria-label'), t.export)
+    assert.equal(await page.locator('.cover-trigger').getAttribute('aria-label'), t.exportCover)
     assert.equal(await page.locator('nav button').nth(1).textContent(), t.scene)
     assert.equal(await page.locator('.toolbar select').first().getAttribute('aria-label'), t.ratio)
     if (variants.slice(0, 6).some((v) => v[0] === list)) {
@@ -161,7 +166,19 @@ async function languages() {
             .concat(document.documentElement.scrollWidth > innerWidth ? ['page'] : [])
         })
         assert.deepEqual(overflow, [], lang + ' ' + width + ' ' + overflow)
+        if (width <= 390) {
+          const visible = await page.locator('.cover-trigger').evaluate((btn) => {
+            const box = btn.getBoundingClientRect()
+            const history = document.querySelector('.history').getBoundingClientRect()
+            const choices = document.querySelector('.toolbar > .row').getBoundingClientRect()
+            return (
+              choices.right <= history.left && history.right <= box.left && box.right <= innerWidth
+            )
+          })
+          assert.ok(visible, lang + ' PNG action overlaps another control at ' + width)
+        }
         if (width === 320) {
+          await checkCover(page, folder, 'narrow-' + lang)
           await page.locator('.project-label').click()
           const inside = async (selector) => {
             const box = await page.locator(selector).boundingBox()
@@ -273,6 +290,7 @@ async function portableProject(page) {
   await page.locator('.shot img').waitFor()
   await page.locator('.clip').nth(1).click()
   assert.equal(await page.locator('textarea').inputValue(), '我们的计划，清晰可见。')
+  await checkCover(page, folder, 'restored')
   console.log('Local project, images, invalid input, cancel, restore, undo and reloading passed.')
 }
 
@@ -336,6 +354,7 @@ async function editor() {
   assert.equal(await tagline.inputValue(), '')
   assert.equal(await title(), 'Untitled project')
   assert.equal(await page.locator('.hint').textContent(), dict('en').empty)
+  assert.equal(await page.locator('.cover-trigger').isDisabled(), true)
   await name.fill('Nova')
   await tagline.fill('輕鬆一起工作。自由な発想を。 매일의 기록.')
   await button('#87BFFF').click()
@@ -414,6 +433,7 @@ async function editor() {
   console.log('Metadata fixtures, uploads, editing, scrubbing, saving and custom export passed.')
 }
 try {
+  await covers(studio, folder, dict('en'))
   await codecFallback()
   await languages()
   await editor()
