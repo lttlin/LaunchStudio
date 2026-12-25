@@ -1,25 +1,16 @@
 # LaunchStudio
 
-**[在线试用 ↗](https://lttlin.github.io/LaunchStudio/)** · [上手示例](https://lttlin.github.io/zh/tools/launchstudio/) · [全部工具](https://lttlin.github.io/zh/)
-
 [English](README.md)
 
-用产品截图、Logo、标语和品牌色制作一段无声宣传视频。编辑镜头、拖动时间轴、预览和下载成片都可以在浏览器中完成，无需账号或付费密钥。
+## 七秒钟，五个镜头
+
+打开 Orbit 示例，拖动时间轴，找到一帧不用字幕也能看懂产品的画面。把它存成封面，换上自己的截图，再看一遍这几个镜头衔接得怎么样。
+
+同一个工程可以切到方形、竖屏或横屏。成片没有音轨，导出前先缩到手机大小，看看最小的那行字还能不能读清。
+
+**[剪一版 Orbit ↗](https://lttlin.github.io/LaunchStudio/)**
 
 ![LaunchStudio 工作台中的 Orbit 示例、产品资料、预览与五个镜头](docs/studio-zh.png)
-
-## 本地运行
-
-使用 Node.js 22.13 或更高版本及 npm。建议先用新版桌面 Chrome 或 Edge，在 localhost 或 HTTPS 环境中导出。
-
-```sh
-npm ci
-npm run dev
-```
-
-打开 [localhost:4316](http://localhost:4316)。运行 `npm run build` 构建生产版本。开发服务与 `npm run preview` 默认共用端口，切换前请先停止开发服务。
-
-把整个 `dist/` 放到静态站点的根目录或子目录（例如 `/LaunchStudio/`）即可。脚本、样式和图标采用相对路径。浏览器端视频编码需要 HTTPS 或本机环境。
 
 ## 制作第一段视频
 
@@ -72,6 +63,19 @@ npm run dev
 
 每种语言在 [src/locales](src/locales) 中有独立的 JSON 文件。请以 [en.json](src/locales/en.json) 为键名基准，保留 `{name}` 等占位符。翻译缺失时使用英文。语言匹配逻辑见 [i18n.ts](src/i18n.ts)。预览和导出共用[时间轴计算](src/project.ts)和[逐帧渲染器](src/render/video.ts)。
 
+## 本地剪辑与导出
+
+使用 Node.js 22.13 或更高版本及 npm。建议先用新版桌面 Chrome 或 Edge，在 localhost 或 HTTPS 环境中导出。
+
+```sh
+npm ci
+npm run dev
+```
+
+打开 [localhost:4316](http://localhost:4316)。运行 `npm run build` 构建生产版本。开发服务与 `npm run preview` 默认共用端口，切换前请先停止开发服务。
+
+把整个 `dist/` 放到静态站点的根目录或子目录（例如 `/LaunchStudio/`）即可。脚本、样式和图标采用相对路径。浏览器端视频编码需要 HTTPS 或本机环境。
+
 ## 验证改动
 
 ```sh
@@ -86,3 +90,7 @@ npm run test:browser
 ## 许可证
 
 [MIT](LICENSE) © 2026 LaunchStudio contributors。
+
+---
+
+[返回工具集](https://lttlin.github.io/zh/) · [图文指南](https://lttlin.github.io/zh/tools/launchstudio/)

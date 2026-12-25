@@ -1,25 +1,16 @@
 # LaunchStudio
 
-**[Live demo ↗](https://lttlin.github.io/LaunchStudio/)** · [Quick guide](https://lttlin.github.io/tools/launchstudio/) · [All tools](https://lttlin.github.io/)
-
 [简体中文](README.zh-CN.md)
 
-Create a short, silent product video from screenshots, a logo, a tagline and a brand color. Edit the shots, scrub the timeline, then render and download the video in your browser. No account or paid API key is required.
+## Seven seconds, five shots
+
+Start with the Orbit project. Scrub to the first frame where the product makes sense without a caption. Save that frame as the cover. Now swap in your own screenshots and watch the cut again.
+
+The same project can fill a square feed, a vertical screen or a widescreen player. All three exports are silent. Check the smallest text at phone size before you render.
+
+**[Edit the Orbit demo ↗](https://lttlin.github.io/LaunchStudio/)**
 
 ![LaunchStudio showing the Orbit demo, product fields, preview and five shots](docs/studio.png)
-
-## Run locally
-
-Use Node.js 22.13 or newer and npm. For export, start with a recent desktop Chrome or Edge on localhost or HTTPS.
-
-```sh
-npm ci
-npm run dev
-```
-
-Open [localhost:4316](http://localhost:4316). For a production build, run `npm run build`. Stop the development server before running `npm run preview` on the same port.
-
-Serve the whole `dist/` directory at the root of a static site or in a subdirectory such as `/LaunchStudio/`. The scripts, styles and logo use relative URLs. Use HTTPS or localhost for browser video encoding.
 
 ## Make a video
 
@@ -72,6 +63,19 @@ Choose **Follow browser** to clear this preference. The editor then responds to 
 
 Each language has its own JSON file in [src/locales](src/locales). Use [en.json](src/locales/en.json) as the key list and preserve placeholders such as `{name}`. Missing values fall back to English. Locale matching lives in [i18n.ts](src/i18n.ts). The preview and encoder share [timeline calculations](src/project.ts) and the [frame renderer](src/render/video.ts).
 
+## Export from a local build
+
+Use Node.js 22.13 or newer and npm. For export, start with a recent desktop Chrome or Edge on localhost or HTTPS.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [localhost:4316](http://localhost:4316). For a production build, run `npm run build`. Stop the development server before running `npm run preview` on the same port.
+
+Serve the whole `dist/` directory at the root of a static site or in a subdirectory such as `/LaunchStudio/`. The scripts, styles and logo use relative URLs. Use HTTPS or localhost for browser video encoding.
+
 ## Verify changes
 
 ```sh
@@ -86,3 +90,7 @@ The browser suite requires Chrome, FFmpeg and ffprobe on the test machine. It us
 ## License
 
 [MIT](LICENSE) © 2026 LaunchStudio contributors.
+
+---
+
+[Field guide](https://lttlin.github.io/tools/launchstudio/) · [Other projects](https://lttlin.github.io/)
