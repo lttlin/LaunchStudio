@@ -1,4 +1,4 @@
-import { frameAt, captionOf, sizes, type Project, type Scene } from '../project.ts'
+import { frameAt, captionOf, sizes, usesScreenshot, type Project, type Scene } from '../project.ts'
 import type { Locale, Translate } from '../i18n.ts'
 import { artwork, box, onDark, orbit, surface, type Ctx } from './art.ts'
 import { wrap, ellipsis } from './text.ts'
@@ -125,9 +125,8 @@ function compose(c: Ctx, v: Video, scene: Scene, progress: number) {
     dy = h * 0.052 * movement
   c.drawImage(bg, -dx, -dy, w + 2 * dx, h + 2 * dy)
   if (dark) box(c, 0, 0, w, h, 0, '#100c26df')
-  const img = assets.get(p.images[scene.image])
-  const ending = scene.layout === 'outro'
-  if (scene.layout === 'intro' || ending) {
+  if (!usesScreenshot(scene)) {
+    const ending = scene.layout === 'outro'
     c.save()
     c.translate(w / 2, h / 2)
     const scale = 1 + movement * 0.075
@@ -161,6 +160,7 @@ function compose(c: Ctx, v: Video, scene: Scene, progress: number) {
     c.restore()
     return
   }
+  const img = assets.get(p.images[scene.image])
   const side = scene.layout === 'feature' && wide
   const hasText = !!caption.trim()
   const zoom = scene.scale * (1 + movement * 0.08)

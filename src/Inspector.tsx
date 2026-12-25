@@ -28,6 +28,7 @@ import {
   timeline,
   transitions,
   typefaces,
+  usesScreenshot,
   type Project,
   type Scene,
 } from './project.ts'
@@ -126,7 +127,7 @@ function appendScreenshots(p: Project, items: string[]) {
   const images = [...existing, ...items]
   let slot = 0
   const scenes = p.scenes.map((scene) => {
-    if (scene.layout === 'intro' || scene.layout === 'outro') {
+    if (!usesScreenshot(scene)) {
       // Title shots can switch back to a screenshot layout after the demo is replaced.
       return scene.image < images.length ? scene : { ...scene, image: 0 }
     }
@@ -426,7 +427,7 @@ function Product({ video, change, uploads, setPreparing }: Props) {
 function ScenePanel({ video, index, edit, change, arrange, setTab, pause }: Props) {
   const { p, t, assets } = video
   const { scene: s, length } = timeline(p)[index]
-  const hasImage = !['intro', 'outro'].includes(s.layout)
+  const hasImage = usesScreenshot(s)
   const last = index === p.scenes.length - 1
   return (
     <>

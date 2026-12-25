@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { checkCover, covers } from './covers.mjs'
 import { editing } from './editing.mjs'
+import { sharing } from './sharing.mjs'
 
 const url = process.env.STUDIO_URL || 'http://localhost:4316'
 const folder = 'output/playwright/launchstudio'
@@ -193,6 +194,33 @@ async function languages() {
           await page.getByRole('button', { name: t.saveProject, exact: true }).click()
           await page.locator('dialog a').waitFor()
           await inside('dialog a')
+          const usedOnly = page.getByRole('checkbox', { name: t.usedOnly, exact: true })
+          assert.equal(await usedOnly.isChecked(), false)
+          assert.ok((await page.locator('.file-details').innerText()).includes(t.fullBackup))
+          await usedOnly.press('Space')
+          await page.locator('dialog a[download="LaunchStudio-share.launchstudio"]').waitFor()
+          assert.ok((await page.locator('.file-details').innerText()).includes(t.sharingCopy))
+          assert.equal(
+            await page.locator('#asset-usage span').first().textContent(),
+            t.screenshotUsage
+              .replace('{used}', '3')
+              .replace('{total}', '3')
+              .replace('{excluded}', '0'),
+          )
+          assert.equal(await page.locator('#asset-usage span').last().textContent(), t.logoIncluded)
+          for (const selector of ['dialog .used-only', '#asset-usage', 'dialog a'])
+            await inside(selector)
+          assert.ok(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth))
+          const [copy] = await Promise.all([
+            page.waitForEvent('download'),
+            page.locator('dialog a').click(),
+          ])
+          assert.equal(copy.suggestedFilename(), 'LaunchStudio-share.launchstudio')
+          assert.deepEqual(JSON.parse(readFileSync(await copy.path())).project.images, [
+            'demo0',
+            'demo1',
+            'demo2',
+          ])
           await page.keyboard.press('Escape')
         }
         if (width === 390 || width === 1440)
@@ -434,6 +462,7 @@ async function editor() {
   console.log('Metadata fixtures, uploads, editing, scrubbing, saving and custom export passed.')
 }
 try {
+  await sharing(studio, folder, exportFile)
   await editing(studio, folder)
   await covers(studio, folder, dict('en'))
   await codecFallback()

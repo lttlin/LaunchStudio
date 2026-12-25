@@ -1064,6 +1064,38 @@ dialog p {
   margin-top: 0;
   flex-wrap: wrap;
 }
+.used-only {
+  padding: 11px 12px;
+  margin-top: 4px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.used-only:has(:checked) {
+  background: #c0fa720c;
+  border-color: #c0fa7270;
+}
+.used-only input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+#asset-usage {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  padding-top: 9px;
+}
+.project-privacy {
+  margin: 0;
+  font-size: 12px;
+}
 .file-details {
   display: grid;
   gap: 5px;

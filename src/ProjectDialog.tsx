@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Download, FolderOpen } from 'lucide-react'
 import { Dialog, useT } from './components.tsx'
-import { openProjectFile, projectFile } from './projectFile.ts'
+import { openProjectFile, projectFile, usedAssets } from './projectFile.ts'
 import { titleOf, type Project } from './project.ts'
 import { hydrate } from './storage.ts'
 import type { Assets } from './render/video.ts'
 
 export type ProjectAction = 'openProject' | 'saveProject'
 
-function problem(error: unknown) {
+function problem(error: unknown, fallback: 'invalidProject' | 'saveProjectError') {
   return error instanceof Error && error.message === 'projectTooLarge'
     ? 'projectTooLarge'
-    : 'invalidProject'
+    : fallback
 }
 
 export function ProjectDialog({
@@ -27,7 +27,12 @@ export function ProjectDialog({
 }) {
   const t = useT()
   const opening = action === 'openProject'
-  const [url, setUrl] = useState('')
+  const [usedOnly, setUsedOnly] = useState(false)
+  const [download, setDownload] = useState<{ url: string; project: Project; usedOnly: boolean }>()
+  // Never offer the previous backup while a different copy is being prepared.
+  const url = download?.project === project && download.usedOnly === usedOnly ? download.url : ''
+  const { indices, logo } = usedAssets(project)
+  const excluded = usedOnly ? project.images.length - indices.length : 0
   const [error, setError] = useState<ReturnType<typeof problem>>()
   const [reading, setReading] = useState(false)
   const [ready, setReady] = useState<{ project: Project; assets: Assets }>()
@@ -36,17 +41,17 @@ export function ProjectDialog({
     if (opening) return
     let link = ''
     try {
-      link = URL.createObjectURL(projectFile(project))
-      setUrl(link)
+      link = URL.createObjectURL(projectFile(project, usedOnly))
+      setDownload({ url: link, project, usedOnly })
       setError(undefined)
     } catch (err) {
-      setUrl('')
-      setError(problem(err))
+      setDownload(undefined)
+      setError(problem(err, 'saveProjectError'))
     }
     return () => {
       if (link) URL.revokeObjectURL(link)
     }
-  }, [opening, project])
+  }, [opening, project, usedOnly])
 
   async function inspect(file: File) {
     setReading(true)
@@ -59,7 +64,7 @@ export function ProjectDialog({
       await hydrate(loaded, assets)
       setReady({ project: loaded, assets })
     } catch (err) {
-      setError(problem(err))
+      setError(problem(err, 'invalidProject'))
     } finally {
       setReading(false)
     }
@@ -68,9 +73,9 @@ export function ProjectDialog({
   return (
     <Dialog title={t(action)} close={close}>
       <div className="project-file">
-        <p>{t(opening ? 'replace' : 'projectPrivacy')}</p>
         {opening && (
           <>
+            <p>{t('replace')}</p>
             <input
               hidden
               ref={picker}
@@ -88,19 +93,47 @@ export function ProjectDialog({
             </button>
           </>
         )}
+        {!opening && (
+          <label className="row used-only">
+            <input
+              type="checkbox"
+              checked={usedOnly}
+              aria-describedby="asset-usage"
+              onChange={(e) => setUsedOnly(e.target.checked)}
+            />
+            {t('usedOnly')}
+          </label>
+        )}
         <div role="status" aria-live="polite">
           {reading && <p>{t('readingProject')}</p>}
           {error && <p className="error">{t(error)}</p>}
-          {info && !error && (
+          {info && (
             <div className="file-details">
               <strong dir="auto">{titleOf(info, t)}</strong>
               <span>
                 {info.ratio} · {info.duration}
-                {t('seconds')} · {t('images')} {info.images.length}
+                {t('seconds')} ·{' '}
+                {opening
+                  ? t('images') + ' ' + info.images.length
+                  : t(usedOnly ? 'sharingCopy' : 'fullBackup')}
               </span>
+              {!opening && (
+                <div id="asset-usage">
+                  <span>
+                    {t('screenshotUsage')
+                      .replace('{used}', String(indices.length))
+                      .replace('{total}', String(project.images.length))
+                      .replace('{excluded}', String(excluded))}
+                  </span>
+                  {project.logo && (
+                    <span>{t(!usedOnly || logo ? 'logoIncluded' : 'logoExcluded')}</span>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
+        {!opening && <p className="project-privacy">{t('projectPrivacy')}</p>}
         <div className="row end">
           <button className="plain" onClick={close}>
             {t('cancel')}
@@ -115,7 +148,13 @@ export function ProjectDialog({
             </button>
           ) : (
             url && (
-              <a href={url} className="primary" download="LaunchStudio.launchstudio">
+              <a
+                href={url}
+                className="primary"
+                download={
+                  usedOnly ? 'LaunchStudio-share.launchstudio' : 'LaunchStudio.launchstudio'
+                }
+              >
                 <Download size={16} />
                 {t('download')}
               </a>

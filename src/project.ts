@@ -38,6 +38,10 @@ export interface Project {
   motion: boolean
 }
 
+export function usesScreenshot(scene: Scene) {
+  return scene.layout !== 'intro' && scene.layout !== 'outro'
+}
+
 export function sceneId() {
   return crypto.getRandomValues(new Uint32Array(4)).join('-')
 }

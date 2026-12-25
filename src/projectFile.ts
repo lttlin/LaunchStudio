@@ -8,6 +8,7 @@ import {
   timeline,
   transitions,
   typefaces,
+  usesScreenshot,
   type Project,
   type Scene,
 } from './project.ts'
@@ -126,8 +127,31 @@ export function projectFields(value: unknown): Project {
   return result
 }
 
-export function projectFile(project: Project) {
-  const data = { format: 'LaunchStudio', version: 1, project: projectFields(project) }
+// Count library slots, not shots. Title shots can retain an old image index
+// even though the renderer only uses the logo there.
+export function usedAssets(project: Project) {
+  const shots = project.scenes.filter(usesScreenshot)
+  const indices = project.images.flatMap((_, i) => (shots.some((s) => s.image === i) ? [i] : []))
+  const logo = !!project.logo && shots.length < project.scenes.length
+  return { indices, logo }
+}
+
+export function projectFile(project: Project, usedOnly = false) {
+  // projectFields reconstructs every scene, so remapping cannot change the
+  // editor, its undo stack or the object queued for autosave.
+  const copy = projectFields(project)
+  if (usedOnly) {
+    const { indices, logo } = usedAssets(copy)
+    copy.images = indices.map((i) => copy.images[i])
+    if (!logo) copy.logo = ''
+    for (const shot of copy.scenes) {
+      const slot = indices.indexOf(shot.image)
+      // A missing screenshot must stay missing instead of picking up another
+      // shot's image. An unused title slot can safely reset to the first one.
+      shot.image = slot >= 0 ? slot : usesScreenshot(shot) ? copy.images.length : 0
+    }
+  }
+  const data = { format: 'LaunchStudio', version: 1, project: copy }
   const file = new Blob([JSON.stringify(data)], { type: 'application/json' })
   if (file.size > projectLimit) throw new Error('projectTooLarge')
   return file

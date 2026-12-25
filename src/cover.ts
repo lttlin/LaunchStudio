@@ -1,4 +1,4 @@
-import { frameAt, sizes, type Scene } from './project.ts'
+import { frameAt, sizes, usesScreenshot, type Scene } from './project.ts'
 import { surface } from './render/art.ts'
 import { draw, type Video } from './render/video.ts'
 
@@ -9,7 +9,7 @@ export const coverFilename = 'LaunchStudio-cover.png'
 export function frameReady({ p, assets }: Video, time: number) {
   const { clip, next, mix } = frameAt(p, time)
   function ready(scene: Scene) {
-    const title = scene.layout === 'intro' || scene.layout === 'outro'
+    const title = !usesScreenshot(scene)
     const key = title ? p.logo : p.images[scene.image]
     if (!key) return title || p.images.length === 0
     const image = assets.get(key)

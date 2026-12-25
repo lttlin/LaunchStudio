@@ -45,11 +45,17 @@ You can capture a frame during playback without pausing or moving the playhead. 
 
 ## Move an editable project to another browser
 
-1. Open the project title menu, choose **Save project file**, then **Download**. A `.launchstudio` file keeps the text, shot order, timing, transitions, visual settings, logo and screenshots. Keep it alongside the finished video if you expect to edit it later.
+1. Open the project title menu and choose **Save project file**. Select **Download** for a full backup (`LaunchStudio.launchstudio`), including the text, shots, timing, transitions, visual settings, logo and every screenshot. This is the default each time you open the dialog.
 2. In another browser, open the same menu and choose **Open project**. Pick the file and check the title, aspect ratio, duration and screenshot count. The editor checks the file and decodes the images locally before enabling the final button.
 3. Choose **Open project** to replace the current edit. Cancel leaves it untouched. Undo restores the previous edit until the page reloads. Wait for **Saved locally** before reloading. If storage is unavailable, download a file before closing.
 
-The version 1 [project format](src/projectFile.ts) is unencrypted JSON up to 128 MiB. It contains every screenshot in the project, even unused ones. Check the contents before sharing. The URL input, original upload filenames, language preference and undo history stay out of the file. Built-in sample text follows the destination language until you edit it. Remote image addresses are rejected.
+### Share only the assets in the video
+
+In **Save project file**, check **Export only used assets** before downloading `LaunchStudio-share.launchstudio`. The dialog shows how many screenshots the shots use, how many the file excludes and whether it includes the logo. The copy keeps a logo only for intro or outro shots. Those shots never require screenshots.
+
+For example, if three shots use screenshots 5, 2 and 5 from a set of five, the copy keeps screenshots 2 and 5 in library order. The shots now use 2, 1 and 2. The editable copy opens like a full backup. Downloading either file leaves your current project, undo history and local autosave intact.
+
+The version 1 [project format](src/projectFile.ts) is unencrypted JSON up to 128 MiB. Review the text and retained images before sharing. The editor does not redact private details in them. The URL input, original upload filenames, language preference and undo history stay out of both files. Built-in sample text follows the destination language until you edit it. Remote image addresses are rejected.
 
 ## Local data and URL import
 
@@ -75,7 +81,7 @@ npm run build
 npm run test:browser
 ```
 
-The browser suite requires Chrome, FFmpeg and ffprobe on the test machine. It uses isolated Playwright contexts, local URL response fixtures and generated test images. It covers language matching and persistence, narrow screens, editing, uploads and real downloads. It compares decoded PNG covers with the preview at the start, end and during transitions in all three aspect ratios. It also checks editing during capture, delayed uploads and download recovery. It decodes all nine duration and aspect ratio combinations plus a custom project, checking streams, dimensions, duration, frame count and image changes. Local test artifacts go in `output/playwright/launchstudio/`. Set `STUDIO_URL` to test another local server or `CHROME_CHANNEL` to choose an installed Chromium browser channel.
+The browser suite requires Chrome, FFmpeg and ffprobe on the test machine. It uses isolated Playwright contexts, local URL response fixtures and generated test images. It covers language matching and persistence, narrow screens, editing, uploads and real downloads. It compares decoded PNG covers with the preview at the start, end and during transitions in all three aspect ratios. It also checks editing during capture, delayed uploads and download recovery. It checks that a sharing copy omits unused image data and renders the same transitions after reopening. It decodes all nine duration and aspect ratio combinations plus a custom project, checking streams, dimensions, duration, frame count and image changes. Local test artifacts go in `output/playwright/launchstudio/`. Set `STUDIO_URL` to test another local server or `CHROME_CHANNEL` to choose an installed Chromium browser channel.
 
 ## License
 

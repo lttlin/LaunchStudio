@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { newProject, retime, timeline, lengths, sizes, type Ratio } from '../src/project.ts'
-import { openProjectFile, projectFields, projectFile, projectLimit } from '../src/projectFile.ts'
+import {
+  openProjectFile,
+  projectFields,
+  projectFile,
+  projectLimit,
+  usedAssets,
+} from '../src/projectFile.ts'
 
 test('round trips new and demo projects at every duration and aspect ratio', async () => {
   for (const demo of [false, true]) {
@@ -109,4 +115,71 @@ test('refuses invalid timing, duplicate scene IDs, choices and out-of-range fiel
     const scenes = [{ ...shot, ...patch }, ...project.scenes.slice(1)]
     assert.throws(() => projectFields({ ...project, scenes }))
   }
+})
+
+test('sharing preserves shot timing and repeated, non-contiguous references without editing the original', async () => {
+  const project = newProject()
+  project.images = ['demo0', 'demo1', 'demo2']
+  const refs = [1, 2, 0, 2, 1]
+  project.scenes = retime(project, 2, 4).map((s, i) => ({
+    ...s,
+    image: refs[i],
+    caption: '镜头 ' + i,
+    sourceFile: 'discard.png',
+  }))
+  const before = structuredClone(project)
+  const full = await projectFile(project).text()
+  assert.deepEqual(usedAssets(project), { indices: [0, 2], logo: true })
+  const file = projectFile(project, true)
+  const raw = await file.text()
+  assert.doesNotMatch(raw, /demo1|discard\.png/)
+  const shared = await openProjectFile(file)
+  assert.deepEqual(shared.images, ['demo0', 'demo2'])
+  assert.deepEqual(
+    shared.scenes.map((s) => s.image),
+    [0, 1, 0, 1, 0],
+  )
+  assert.equal(shared.logo, 'orbit')
+  for (const i of [1, 2, 3]) {
+    assert.equal(shared.images[shared.scenes[i].image], project.images[refs[i]])
+  }
+  assert.deepEqual(
+    timeline(shared).map(({ start, end }) => [start, end]),
+    timeline(project).map(({ start, end }) => [start, end]),
+  )
+  assert.equal(await projectFile(shared, true).text(), raw)
+  assert.deepEqual(project, before)
+  assert.equal(await projectFile(project).text(), full)
+  assert.match(full, /demo1/)
+})
+
+test('empty, title-only and screenshot-only projects retain just the assets they draw', async () => {
+  const empty = newProject(false)
+  assert.deepEqual(usedAssets(empty), { indices: [], logo: false })
+  assert.equal(await projectFile(empty, true).text(), await projectFile(empty).text())
+  const demo = newProject()
+  const titles = { ...demo, scenes: [demo.scenes[0], demo.scenes[4]] }
+  const copy = await openProjectFile(projectFile(titles, true))
+  assert.equal(copy.logo, demo.logo)
+  assert.deepEqual(copy.images, [])
+  assert.ok(copy.scenes.every((s) => s.image === 0))
+  const screens = { ...demo, scenes: [demo.scenes[2]] }
+  const file = projectFile(screens, true)
+  assert.doesNotMatch(await file.text(), /"orbit"|demo0|demo2/)
+  const screen = await openProjectFile(file)
+  assert.equal(screen.logo, '')
+  assert.deepEqual(screen.images, ['demo1'])
+  assert.equal(screen.scenes[0].image, 0)
+  assert.deepEqual(
+    await openProjectFile(projectFile(demo, true)),
+    await openProjectFile(projectFile(demo)),
+  )
+})
+
+test('an unresolved screenshot index does not acquire another shot’s image during remapping', async () => {
+  const project = newProject()
+  project.scenes[2].image = 7
+  const shared = await openProjectFile(projectFile(project, true))
+  assert.deepEqual(shared.images, ['demo0', 'demo2'])
+  assert.equal(shared.images[shared.scenes[2].image], undefined)
 })
