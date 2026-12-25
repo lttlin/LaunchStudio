@@ -194,6 +194,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
       seek(timeline(current)[selected ?? index].start)
     else if (patch.duration) seek((time / p.duration) * current.duration)
     else play(false)
+    return current
   }
   function travel(undo: boolean) {
     const target = (undo ? past : future).pop()
@@ -370,6 +371,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
       <main>
         <Inspector
           key={generation}
+          pause={() => play(false)}
           {...{ video, uploads, change, edit, index, arrange, tab, setTab, setPreparing }}
         />
         <div className={'stage ' + (expanded ? 'expanded' : '')}>

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { checkCover, covers } from './covers.mjs'
+import { editing } from './editing.mjs'
 
 const url = process.env.STUDIO_URL || 'http://localhost:4316'
 const folder = 'output/playwright/launchstudio'
@@ -433,6 +434,7 @@ async function editor() {
   console.log('Metadata fixtures, uploads, editing, scrubbing, saving and custom export passed.')
 }
 try {
+  await editing(studio, folder)
   await covers(studio, folder, dict('en'))
   await codecFallback()
   await languages()

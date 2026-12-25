@@ -40,10 +40,12 @@ import type { Key } from './i18n.ts'
 
 export const tabs = ['product', 'scene', 'style'] as const
 export type Tab = (typeof tabs)[number]
-type Change = (patch: Partial<Project>, group?: string) => void
+type Change = (patch: Partial<Project>, group?: string) => Project
+type Batch = { project: Project; files: File[]; logo: boolean }
 type Common = { video: Video; change: Change }
 type Props = Common & {
   uploads: Video['assets']
+  pause: () => void
   setPreparing: (pending: boolean) => void
   tab: Tab
   setTab: (v: Tab) => void
@@ -119,12 +121,32 @@ function source(item: HTMLCanvasElement | HTMLImageElement | undefined, key: str
   if (!thumbnails.has(item)) thumbnails.set(item, item.toDataURL())
   return thumbnails.get(item)!
 }
+function appendScreenshots(p: Project, items: string[]) {
+  const existing = p.images.filter((src) => !src.startsWith('demo'))
+  const images = [...existing, ...items]
+  let slot = 0
+  const scenes = p.scenes.map((scene) => {
+    if (scene.layout === 'intro' || scene.layout === 'outro') {
+      // Title shots can switch back to a screenshot layout after the demo is replaced.
+      return scene.image < images.length ? scene : { ...scene, image: 0 }
+    }
+    const index = slot++
+    // Only advance the automatic rotation. Keep a different user selection.
+    if (existing.length && scene.image < existing.length && scene.image !== index % existing.length)
+      return scene
+    return { ...scene, image: index % images.length }
+  })
+  return { images, scenes }
+}
+
 function Product({ video, change, uploads, setPreparing }: Props) {
   const { p, t, assets } = video
   const [url, setUrl] = useState('')
   const [status, message] = useState<Key>()
   const [waiting, busy] = useState(false)
-  const [uploading, upload] = useState(false)
+  const [batches, setBatches] = useState<Batch[]>([])
+  const batch = batches[0]
+  const uploading = !!batch
   const [error, warn] = useState<Key>()
   const [over, setOver] = useState(false)
   const request = useRef<AbortController | null>(null)
@@ -163,43 +185,52 @@ function Product({ video, change, uploads, setPreparing }: Props) {
       busy(false)
     }
   }
-  async function files(list: File[], logo: boolean) {
-    if (!list.length || uploading || waiting) return
-    const job = new AbortController()
-    request.current = job
-    const existing = p.images.filter((s) => !s.startsWith('demo'))
-    if (!logo && existing.length + list.length > maxImages) {
+  function files(list: File[], logo: boolean) {
+    if (!list.length || waiting) return
+    const existing = p.images.filter((s) => !s.startsWith('demo')).length
+    const queued = batches.reduce((n, b) => n + (b.logo ? 0 : b.files.length), 0)
+    if (!logo && existing + queued + list.length > maxImages) {
       warn('maxImages')
       return
     }
-    warn(undefined)
-    upload(true)
-    try {
-      const items: string[] = []
-      for (const file of list) items.push(await prepare(file, logo, uploads))
-      if (job.signal.aborted) return
-      if (logo) change({ logo: items[0] })
-      else {
-        const images = [...existing, ...items]
-        let counter = 0
-        const scenes = p.scenes.map((s) => {
-          if (s.layout === 'intro' || s.layout === 'outro') return s
-          const image = existing.length
-            ? Math.min(counter, images.length - 1)
-            : counter % images.length
-          counter++
-          return existing.length && s.image < existing.length && counter <= existing.length
-            ? s
-            : { ...s, image }
-        })
-        change({ images, scenes })
-      }
-    } catch {
-      warn('imageError')
-    } finally {
-      upload(false)
-    }
+    if (!uploading) warn(undefined)
+    setBatches((prev) => [...prev, { project: p, files: list, logo }])
   }
+
+  // Process each selection as its own undo step. Only the preceding batch can
+  // advance the queue to a new project revision. Any other edit cancels it.
+  useLayoutEffect(() => {
+    if (!batch) return
+    if (batch.project !== p) {
+      setBatches([])
+      return
+    }
+    let cancelled = false
+    async function run() {
+      let next = p
+      try {
+        const staged: Video['assets'] = new Map()
+        const items: string[] = []
+        for (const file of batch.files) {
+          items.push(await prepare(file, batch.logo, staged))
+          if (cancelled) return
+        }
+        staged.forEach((image, key) => uploads.set(key, image))
+        next = change(batch.logo ? { logo: items[0] } : appendScreenshots(p, items))
+      } catch {
+        if (!cancelled) warn('imageError')
+      } finally {
+        if (!cancelled) {
+          setBatches((all) => all.slice(1).map((b) => ({ ...b, project: next })))
+        }
+      }
+    }
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [batch, p, uploads])
+
   function remove(i: number) {
     const images = p.images.filter((_, n) => n !== i)
     change({
@@ -291,7 +322,7 @@ function Product({ video, change, uploads, setPreparing }: Props) {
             accept="image/png,image/jpeg,image/webp"
             aria-label={t('uploadLogo')}
             onChange={(e) => {
-              void files(Array.from(e.target.files || []), true)
+              files(Array.from(e.target.files || []), true)
               e.target.value = ''
             }}
           />
@@ -316,6 +347,8 @@ function Product({ video, change, uploads, setPreparing }: Props) {
             )}
           </div>
         </Field>
+      </fieldset>
+      <fieldset disabled={waiting}>
         <Field
           title={t('images')}
           action={
@@ -332,7 +365,7 @@ function Product({ video, change, uploads, setPreparing }: Props) {
             type="file"
             accept="image/png,image/jpeg,image/webp"
             onChange={(e) => {
-              void files(Array.from(e.target.files || []), false)
+              files(Array.from(e.target.files || []), false)
               e.target.value = ''
             }}
           />
@@ -346,13 +379,17 @@ function Product({ video, change, uploads, setPreparing }: Props) {
             onDrop={(e) => {
               e.preventDefault()
               setOver(false)
-              void files(Array.from(e.dataTransfer.files), false)
+              files(Array.from(e.dataTransfer.files), false)
             }}
           >
             {p.images.map((src, i) => (
               <div key={i} className="shot">
                 <img src={source(assets.get(src), src)} alt={t('image') + ' ' + (i + 1)} />
-                <IconButton label={t('removeImage') + ' ' + (i + 1)} onClick={() => remove(i)}>
+                <IconButton
+                  label={t('removeImage') + ' ' + (i + 1)}
+                  disabled={uploading}
+                  onClick={() => remove(i)}
+                >
                   <X size={12} />
                 </IconButton>
               </div>
@@ -386,7 +423,7 @@ function Product({ video, change, uploads, setPreparing }: Props) {
     </>
   )
 }
-function ScenePanel({ video, index, edit, change, arrange, setTab }: Props) {
+function ScenePanel({ video, index, edit, change, arrange, setTab, pause }: Props) {
   const { p, t, assets } = video
   const { scene: s, length } = timeline(p)[index]
   const hasImage = !['intro', 'outro'].includes(s.layout)
@@ -441,6 +478,7 @@ function ScenePanel({ video, index, edit, change, arrange, setTab }: Props) {
         <textarea
           rows={3}
           aria-label={t('caption')}
+          onFocus={pause}
           value={captionOf(p, s, t)}
           placeholder={t('captionHint')}
           maxLength={120}
