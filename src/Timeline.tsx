@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import {
   Plus,
   Minus,
@@ -21,8 +21,21 @@ interface Props {
   add: () => void
   transition: (i: number, value: Transition) => void
   playing: boolean
+  sceneLoop: boolean
+  loopControl: ReactNode
 }
-export function Timeline({ video, time, seek, select, index, add, transition, playing }: Props) {
+export function Timeline({
+  video,
+  time,
+  seek,
+  select,
+  index,
+  add,
+  transition,
+  playing,
+  sceneLoop,
+  loopControl,
+}: Props) {
   const { p, t } = video
   const [zoom, setZoom] = useState(1)
   const [menu, setMenu] = useState(-1)
@@ -37,35 +50,41 @@ export function Timeline({ video, time, seek, select, index, add, transition, pl
     seek(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * p.duration)
   }
   useEffect(() => {
-    if (!playing) return
+    if (!playing && !sceneLoop) return
     const r = ref.current!
     const parent = r.parentElement!
     const x = (r.offsetWidth * percent) / 100 - parent.scrollLeft
     if (x > parent.clientWidth - 20 || x < 0) parent.scrollLeft += x - parent.clientWidth * 0.25
-  }, [percent, playing])
+  }, [percent, playing, sceneLoop])
   useEffect(() => {
     if (menu === -1) return
     function close(e: Event) {
       if (!(e.target as Element).closest('.joint')) setMenu(-1)
     }
     function escape(e: KeyboardEvent) {
-      if (e.key === 'Escape') setMenu(-1)
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setMenu(-1)
+      }
     }
     document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', escape)
+    document.addEventListener('keydown', escape, true)
     return () => {
       document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', escape)
+      document.removeEventListener('keydown', escape, true)
     }
   }, [menu])
   const full = p.scenes.length >= maxScenes
   return (
     <section className="timeline" aria-label={t('timeline')}>
       <div className="row spread timeline-title">
-        <h2>
-          <GalleryHorizontalEnd />
-          {t('timeline')}
-        </h2>
+        <div className="row timeline-heading">
+          <h2>
+            <GalleryHorizontalEnd />
+            {t('timeline')}
+          </h2>
+          {loopControl}
+        </div>
         <div className="row controls">
           <button
             className="plain add"
@@ -147,6 +166,16 @@ export function Timeline({ video, time, seek, select, index, add, transition, pl
               }
             }}
           >
+            {sceneLoop && (
+              <div
+                aria-hidden="true"
+                className="loop-band"
+                style={{
+                  left: (clips[index].start / p.duration) * 100 + '%',
+                  width: (clips[index].length / p.duration) * 100 + '%',
+                }}
+              />
+            )}
             {Array.from({ length: p.duration * 4 + 1 }, (_, i) => (
               <i key={i} style={{ left: (i / (4 * p.duration)) * 100 + '%' }}>
                 {i % (step * 4) === 0 && (

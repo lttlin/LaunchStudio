@@ -3,7 +3,7 @@ import {
   useContext,
   useEffect,
   useRef,
-  type ButtonHTMLAttributes,
+  type ComponentProps,
   type ReactNode,
 } from 'react'
 import { ChevronDown, X } from 'lucide-react'
@@ -18,7 +18,7 @@ export function IconButton({
   className = '',
   children,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+}: ComponentProps<'button'> & { label: string }) {
   return (
     <button
       type="button"

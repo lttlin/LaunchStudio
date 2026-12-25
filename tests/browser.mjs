@@ -5,6 +5,7 @@ import { chromium } from 'playwright'
 import { checkCover, covers } from './covers.mjs'
 import { editing } from './editing.mjs'
 import { sharing } from './sharing.mjs'
+import { sceneLoop, touchLoop } from './loop.mjs'
 
 const url = process.env.STUDIO_URL || 'http://localhost:4316'
 const folder = 'output/playwright/launchstudio'
@@ -20,6 +21,7 @@ async function studio(locales, width = 1366, language = locales[0]) {
   const page = await browser.newPage({
     viewport: { width, height: width < 700 ? 844 : 850 },
     acceptDownloads: true,
+    hasTouch: width < 700,
   })
   page.on('pageerror', (e) => errors.push(e.message))
   page.setDefaultTimeout(9000)
@@ -169,6 +171,7 @@ async function languages() {
         })
         assert.deepEqual(overflow, [], lang + ' ' + width + ' ' + overflow)
         if (width <= 390) {
+          await touchLoop(page, t)
           const visible = await page.locator('.cover-trigger').evaluate((btn) => {
             const box = btn.getBoundingClientRect()
             const history = document.querySelector('.history').getBoundingClientRect()
@@ -462,6 +465,7 @@ async function editor() {
   console.log('Metadata fixtures, uploads, editing, scrubbing, saving and custom export passed.')
 }
 try {
+  await sceneLoop(studio, folder, exportFile)
   await sharing(studio, folder, exportFile)
   await editing(studio, folder)
   await covers(studio, folder, dict('en'))

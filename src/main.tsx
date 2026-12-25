@@ -17,6 +17,7 @@ import {
   Play,
   Redo2,
   Repeat,
+  Repeat1,
   RotateCcw,
   Save,
   SkipBack,
@@ -24,6 +25,7 @@ import {
   Smartphone,
   Square,
   Undo2,
+  X,
 } from 'lucide-react'
 import { detect, localeKey, names, translator, type Locale } from './i18n.ts'
 import {
@@ -42,6 +44,7 @@ import {
   type Ratio,
   type Scene,
 } from './project.ts'
+import { advancePreview, followScene } from './preview.ts'
 import { readProject, persist, hydrate } from './storage.ts'
 import { draw, type Assets } from './render/video.ts'
 import { demoScreen } from './render/demo.ts'
@@ -106,14 +109,18 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
   const [modal, show] = useState<Modal>(null)
   const [preparing, setPreparing] = useState(false)
   const [expanded, expand] = useState(false)
+  const expandButton = useRef<HTMLButtonElement>(null)
   const [speed, setSpeed] = useState(1)
-  const [loop, setLoop] = useState(false)
+  const [loop, setLoop] = useState<'off' | 'video' | 'scene'>('off')
   const [playing, play] = useState(false)
   const [time, setTime] = useState(0)
   const cursor = useRef(0)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [width, height] = sizes[p.ratio]
-  const { index } = frameAt(p, time)
+  const { index, clip, progress } = frameAt(p, time)
+  const sceneLoop = loop === 'scene'
+  const start = sceneLoop ? clip.start : 0
+  const end = sceneLoop ? clip.end : p.duration
   const demoAssets = useMemo(() => {
     const items: Assets = new Map([['orbit', logoCanvas()]])
     screenNames.forEach((key, i) => items.set(key, demoScreen(i, t, locale)))
@@ -152,29 +159,35 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
       active = false
     }
   }, [revision, storage])
-  useEffect(() => {
+  // Cancel the previous frame before painting a new range or a paused seek.
+  useLayoutEffect(() => {
     if (!playing) return
     let id = 0,
       prev = performance.now()
     function tick(now: number) {
-      const next = cursor.current + ((now - prev) * speed) / 1000
+      const elapsed = ((now - prev) * speed) / 1000
       prev = now
-      cursor.current = next >= p.duration ? (loop ? next % p.duration : p.duration) : next
+      cursor.current = advancePreview(cursor.current, elapsed, start, end, loop !== 'off')
       setTime(cursor.current)
-      if (next >= p.duration && !loop) play(false)
+      if (cursor.current >= end) play(false)
       else id = requestAnimationFrame(tick)
     }
     id = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(id)
-  }, [playing, loop, p.duration, speed])
-  function seek(to: number) {
+  }, [playing, loop, start, end, speed])
+  function seek(to: number, duration = p.duration) {
     play(false)
-    cursor.current = Math.max(0, Math.min(p.duration, to))
+    cursor.current = Math.max(0, Math.min(duration, to))
     setTime(cursor.current)
   }
   function toggle() {
-    if (!playing && time >= p.duration) seek(0)
+    if (!playing && time >= end) seek(start)
     play(!playing)
+  }
+  function toggleSceneLoop() {
+    if (!sceneLoop && time >= clip.end) seek(clip.start)
+    setLoop(sceneLoop ? 'off' : 'scene')
+    play(!sceneLoop)
   }
   function change(patch: Partial<Project>, group?: string, selected?: number) {
     const now = Date.now()
@@ -191,9 +204,12 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
       current.scenes = retime(current)
     setProject(current)
     if (selected !== undefined || group === 'duration')
-      seek(timeline(current)[selected ?? index].start)
-    else if (patch.duration) seek((time / p.duration) * current.duration)
-    else play(false)
+      seek(timeline(current)[selected ?? index].start, current.duration)
+    else if (patch.duration) {
+      const relative = (time / p.duration) * current.duration
+      const position = sceneLoop ? followScene(current, clip.scene.id, progress) : relative
+      seek(position ?? relative, current.duration)
+    } else play(false)
     return current
   }
   function travel(undo: boolean) {
@@ -203,7 +219,9 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
     const destination = undo ? future : past
     destination.push(p)
     setProject(target)
-    seek(Math.min(time, target.duration))
+    const position = sceneLoop ? followScene(target, clip.scene.id, progress) : time
+    if (position === undefined) setLoop('off')
+    seek(position ?? time, target.duration)
   }
   function edit(patch: Partial<Scene>, group?: string, i = index) {
     const scenes = p.scenes.map((s, j) => (i === j ? { ...s, ...patch } : s))
@@ -213,6 +231,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
     const scenes = p.scenes.slice()
     let target = index
     if (action === 'delete') {
+      if (sceneLoop) setLoop('off')
       scenes.splice(index, 1)
       target = Math.min(index, scenes.length - 1)
     } else if (action === 'duplicate' || action === 'add') {
@@ -235,6 +254,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
   }
   function replaceProject(next: Project, assets?: Assets) {
     assets?.forEach((asset, id) => uploads.set(id, asset))
+    setLoop('off')
     change(next, undefined, 0)
     resetPanel(generation + 1)
     setTab('product')
@@ -243,14 +263,20 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (modal) return
-      if (e.key === 'Escape') {
+      const target = e.target as HTMLElement
+      if (e.key === 'Escape' && (expanded || menu)) {
+        if (expanded) expandButton.current?.focus()
         expand(false)
         setMenu(false)
+        return
       }
-      if ((e.target as HTMLElement).matches('input,textarea,select,[contenteditable]')) return
-      if (e.code === 'Space' && !(e.target as HTMLElement).closest('button')) {
+      if (target.matches('input,textarea,select,[contenteditable]')) return
+      if (e.key === 'Escape' && sceneLoop && !e.defaultPrevented) {
+        toggleSceneLoop()
+      }
+      if (e.code === 'Space' && !target.closest('button,a')) {
         e.preventDefault()
-        toggle()
+        if (!e.repeat) toggle()
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
@@ -270,6 +296,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
   const Aspect = p.ratio === '16:9' ? Monitor : p.ratio === '1:1' ? Square : Smartphone
   function go(i: number) {
     seek(timeline(p)[i].start)
+    if (sceneLoop && playing) play(true)
   }
   const title = titleOf(p, t)
   const empty =
@@ -277,6 +304,40 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
     !p.logo &&
     !p.images.length &&
     !p.scenes.some((s) => captionOf(p, s, t).trim())
+  useLayoutEffect(() => {
+    if (empty && sceneLoop) {
+      setLoop('off')
+      play(false)
+    }
+  }, [empty, sceneLoop])
+  const sceneControl = (
+    <div className="scene-loop-control">
+      <button
+        type="button"
+        className="plain scene-loop"
+        aria-label={t('loopScene')}
+        title={t(empty ? 'empty' : sceneLoop ? 'exitSceneLoop' : 'loopScene')}
+        aria-pressed={sceneLoop}
+        aria-describedby={sceneLoop ? 'loop-range' : undefined}
+        disabled={empty}
+        onClick={toggleSceneLoop}
+      >
+        <Repeat1 size={16} />
+        {t('loopScene')}
+        {sceneLoop && <X size={13} />}
+      </button>
+      <span className="loop-range" id="loop-range" role="status" aria-atomic="true">
+        {sceneLoop && (
+          <>
+            <span>
+              {t('scene')} {String(index + 1).padStart(2, '0')} ·{' '}
+            </span>
+            {timecode(start)} – {timecode(end)}
+          </>
+        )}
+      </span>
+    </div>
+  )
   return (
     <Language.Provider value={t}>
       <header>
@@ -397,6 +458,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
             <div className="row">
               <CoverButton video={video} time={time} empty={empty} preparing={preparing} />
               <IconButton
+                ref={expandButton}
                 label={t(expanded ? 'collapse' : 'expand')}
                 onClick={() => expand(!expanded)}
               >
@@ -425,6 +487,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
               onClick={toggle}
             />
           </div>
+          {expanded && sceneControl}
           <div className="transport row spread">
             <div className="time">
               <b>{timecode(time)}</b>
@@ -457,14 +520,20 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
                 value={String(speed)}
                 onChange={(v) => setSpeed(+v)}
               />
-              <IconButton label={t('loop')} aria-pressed={loop} onClick={() => setLoop(!loop)}>
+              <IconButton
+                className="video-loop"
+                label={t('loop')}
+                aria-pressed={loop === 'video'}
+                onClick={() => setLoop(loop === 'video' ? 'off' : 'video')}
+              >
                 <Repeat size={16} />
               </IconButton>
             </div>
           </div>
         </div>
         <Timeline
-          {...{ video, time, seek, index, playing }}
+          {...{ video, time, seek, index, playing, sceneLoop }}
+          loopControl={expanded ? null : sceneControl}
           select={(i) => {
             go(i)
             setTab('scene')

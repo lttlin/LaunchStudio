@@ -28,6 +28,14 @@ The same project can fill a square feed, a vertical screen or a widescreen playe
 
 All lengths support landscape (1280 × 720), portrait (720 × 1280) and square (1080 × 1080). The editor uses WebCodecs via Mediabunny, preferring H.264 in MP4 and falling back to VP9 in WebM if available. There is no audio track. Frames render in memory. Encoding support and memory limits depend on the browser and device.
 
+## Loop a scene
+
+Select a shot on the timeline and choose **Loop scene**. Playback starts at the playhead. The highlighted range shows the start and end of the shot, including its transition into the next shot. Use **Play** or **Pause**, or press Space with the ruler focused.
+
+- Select another shot to move the loop. Drag the ruler or use its arrow keys to pause on an exact frame. The loop follows the shot under the playhead.
+- Moving or retiming a shot pauses playback and updates the range. Choose **Loop scene** again or press Esc on the timeline to stop. Deleting the shot or replacing the project clears the loop. The repeat button beside playback speed loops the full video instead.
+- Looping is available once the project has content. It changes only the preview. Project files, autosave and undo history stay unchanged. Video export renders the full timeline and PNG export captures the visible frame.
+
 ## Save a PNG cover
 
 Move the playhead to the frame you want, then click **Export PNG cover** above the preview (**PNG** on small screens). The browser downloads `LaunchStudio-cover.png`. The image uses the video's full resolution, including the current transition, captions and styling. The preview size on screen has no effect on the file.

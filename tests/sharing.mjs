@@ -28,11 +28,32 @@ async function open(page, buffer) {
   await page.locator('dialog').waitFor({ state: 'detached' })
 }
 
-async function transition(page, index) {
+async function transition(page, index, reference) {
   await page.locator('.clip').nth(index).click()
   await page.locator('.ruler').press('ArrowLeft')
   await page.locator('.ruler').press('ArrowLeft')
-  return page.locator('.screen canvas').evaluate((canvas) => canvas.toDataURL())
+  const preview = page.locator('.screen canvas')
+  if (!reference) return preview.evaluate((canvas) => canvas.toDataURL())
+  // As with PNG covers, allow one level of compositor rounding on an
+  // interpolated channel. Check dimensions and every decoded pixel.
+  const error = await preview.evaluate(async (canvas, src) => {
+    const image = new Image()
+    image.src = src
+    await image.decode()
+    const { width, height } = canvas
+    if (image.width !== width || image.height !== height) throw Error('Frame size changed')
+    const original = document.createElement('canvas')
+    original.width = width
+    original.height = height
+    original.getContext('2d').drawImage(image, 0, 0)
+    const pixels = (c) => c.getContext('2d').getImageData(0, 0, width, height).data
+    const a = pixels(original)
+    const b = pixels(canvas)
+    let max = 0
+    for (let i = 0; i < a.length; i++) max = Math.max(max, Math.abs(a[i] - b[i]))
+    return max
+  }, reference)
+  assert.ok(error <= 1, 'transition ' + index + ' differs by ' + error)
 }
 
 export async function sharing(studio, folder, exportFile) {
@@ -161,9 +182,7 @@ export async function sharing(studio, folder, exportFile) {
   const recipient = await studio(['en'])
   await open(recipient, shared)
   assert.equal(await recipient.locator('fieldset .shot img').count(), 2)
-  for (const i of [1, 2, 3]) {
-    assert.ok((await transition(recipient, i)) === frames[i - 1], 'transition ' + i + ' changed')
-  }
+  for (const i of [1, 2, 3]) await transition(recipient, i, frames[i - 1])
   await checkCover(recipient, folder, 'shared-transition')
   await exportFile(recipient, 7, '16:9', 'shared')
   await recipient.close()

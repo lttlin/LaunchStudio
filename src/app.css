@@ -1663,3 +1663,115 @@ progress {
   opacity: 0.55;
   cursor: default;
 }
+
+.timeline {
+  container: timeline / inline-size;
+}
+.timeline-heading {
+  gap: 20px;
+}
+.scene-loop-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+}
+.scene-loop {
+  min-height: 32px;
+  padding: 0 10px;
+  gap: 6px;
+  color: #dadade;
+  white-space: nowrap;
+}
+.scene-loop[aria-pressed='true'] {
+  background: #c0fa7212;
+  border-color: #c0fa7280;
+  color: var(--accent);
+}
+.scene-loop[aria-pressed='true']:hover {
+  background: #c0fa7224;
+}
+.loop-range {
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.loop-range:empty {
+  display: none;
+}
+.loop-band {
+  position: absolute;
+  inset-block: 0 3px;
+  background: #c0fa7210;
+  border-bottom: 2px solid var(--accent);
+  border-radius: 4px 4px 0 0;
+  pointer-events: none;
+}
+.stage.expanded {
+  grid-template-rows: 52px minmax(0, 1fr) 44px 54px;
+}
+.stage.expanded .scene-loop-control {
+  justify-content: center;
+  margin-top: 10px;
+}
+body:has(.stage.expanded) :is(header, aside, .timeline) {
+  visibility: hidden;
+}
+
+@container timeline (width < 850px) {
+  .scene-loop-control {
+    position: relative;
+    justify-content: center;
+  }
+  .scene-loop[aria-pressed='true'] {
+    padding: 2px 8px 15px;
+    min-width: 119px;
+    min-height: 39px;
+  }
+  .loop-range {
+    position: absolute;
+    bottom: 2px;
+    font-size: 10px;
+    pointer-events: none;
+  }
+  .loop-range span {
+    display: none;
+  }
+}
+@container timeline (width < 650px) {
+  .timeline-heading h2 {
+    display: none;
+  }
+}
+@container timeline (width < 440px) {
+  .scene-loop,
+  .timeline-title .add {
+    font-size: 11px;
+    gap: 4px;
+    padding-inline: 7px;
+  }
+  .timeline-title .controls {
+    gap: 6px;
+  }
+}
+@container timeline (width < 390px) {
+  .zoom input {
+    display: none;
+  }
+  .zoom .icon {
+    width: 28px;
+  }
+}
+@container timeline (width < 360px) {
+  .add svg {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  .expanded .loop-range span {
+    display: none;
+  }
+  .expanded .loop-range {
+    font-size: 11px;
+  }
+}
