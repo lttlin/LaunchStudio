@@ -29,6 +29,7 @@ import {
 } from 'lucide-react'
 import { detect, localeKey, names, translator, type Locale } from './i18n.ts'
 import {
+  alignFrame,
   frameAt,
   retime,
   captionOf,
@@ -45,6 +46,8 @@ import {
   type Scene,
 } from './project.ts'
 import { advancePreview, followScene } from './preview.ts'
+import { EditHistory } from './history.ts'
+import { splitAtPlayhead } from './split.ts'
 import { readProject, persist, hydrate } from './storage.ts'
 import { draw, type Assets } from './render/video.ts'
 import { demoScreen } from './render/demo.ts'
@@ -97,12 +100,8 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
   function setProject(project: Project) {
     setRevision({ project })
   }
-  const history = useRef<{ past: Project[]; future: Project[]; group?: string; stamp: number }>({
-    past: [],
-    future: [],
-    stamp: 0,
-  })
-  const { past, future } = history.current
+  const [history] = useState(() => new EditHistory())
+  const { past, future } = history
   const [tab, setTab] = useState<Tab>('product')
   const [generation, resetPanel] = useState(0)
   const [menu, setMenu] = useState(false)
@@ -143,7 +142,10 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
   }, [video, time])
   useEffect(() => {
     const referenced = new Set(
-      [p, ...past, ...future].flatMap((item) => [item.logo, ...item.images]),
+      [{ project: p }, ...past, ...future].flatMap(({ project }) => [
+        project.logo,
+        ...project.images,
+      ]),
     )
     for (const key of uploads.keys()) if (!referenced.has(key)) uploads.delete(key)
     if (!storage) return
@@ -177,7 +179,7 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
   }, [playing, loop, start, end, speed])
   function seek(to: number, duration = p.duration) {
     play(false)
-    cursor.current = Math.max(0, Math.min(duration, to))
+    cursor.current = alignFrame(Math.max(0, Math.min(duration, to)))
     setTime(cursor.current)
   }
   function toggle() {
@@ -189,16 +191,8 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
     setLoop(sceneLoop ? 'off' : 'scene')
     play(!sceneLoop)
   }
-  function change(patch: Partial<Project>, group?: string, selected?: number) {
-    const now = Date.now()
-    const h = history.current
-    if (!group || h.group !== group || now - h.stamp > 700) {
-      past.push(p)
-      if (past.length > 35) past.shift()
-    }
-    h.group = group
-    h.stamp = now
-    future.length = 0
+  function change(patch: Partial<Project>, group?: string, selected?: number, splitAt?: number) {
+    history.record(p, group, splitAt)
     const current = { ...p, ...patch }
     if ((patch.duration || patch.scenes) && timeline(current).some((clip) => clip.length < 0.49999))
       current.scenes = retime(current)
@@ -213,15 +207,21 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
     return current
   }
   function travel(undo: boolean) {
-    const target = (undo ? past : future).pop()
-    if (!target) return
-    history.current.group = undefined
-    const destination = undo ? future : past
-    destination.push(p)
+    const entry = history.travel(p, undo)
+    if (!entry) return
+    const target = entry.project
     setProject(target)
-    const position = sceneLoop ? followScene(target, clip.scene.id, progress) : time
+    const position =
+      entry.splitAt ?? (sceneLoop ? followScene(target, clip.scene.id, progress) : time)
     if (position === undefined) setLoop('off')
     seek(position ?? time, target.duration)
+  }
+  function split() {
+    const result = splitAtPlayhead(p, time, preparing)
+    if (!result) return
+    change({ scenes: result.scenes }, undefined, result.selected, result.at)
+    setTab('scene')
+    return result.scenes[result.selected].id
   }
   function edit(patch: Partial<Scene>, group?: string, i = index) {
     const scenes = p.scenes.map((s, j) => (i === j ? { ...s, ...patch } : s))
@@ -532,7 +532,8 @@ function App({ initial, storage }: { initial: Project; storage: boolean }) {
           </div>
         </div>
         <Timeline
-          {...{ video, time, seek, index, playing, sceneLoop }}
+          {...{ video, time, seek, index, playing, sceneLoop, preparing, split }}
+          shortcuts={!modal && !expanded && !menu}
           loopControl={expanded ? null : sceneControl}
           select={(i) => {
             go(i)

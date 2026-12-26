@@ -22,6 +22,7 @@ import {
   layouts,
   maxImages,
   maxScenes,
+  minSceneSeconds,
   palette,
   retime,
   taglineOf,
@@ -524,14 +525,14 @@ function ScenePanel({ video, index, edit, change, arrange, setTab, pause }: Prop
           title={t('duration')}
           action={
             <span>
-              {length.toFixed(1)} {t('seconds')}
+              {length.toFixed(2)} {t('seconds')}
             </span>
           }
         >
           <Range
             label={t('duration')}
-            min={0.5}
-            max={p.duration - (p.scenes.length - 1) * 0.5}
+            min={minSceneSeconds}
+            max={p.duration - (p.scenes.length - 1) * minSceneSeconds}
             step={0.1}
             value={length}
             onChange={(v) => change({ scenes: retime(p, index, v) }, 'duration')}

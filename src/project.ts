@@ -9,6 +9,7 @@ export const typefaces = ['modern', 'editorial', 'mono'] as const
 export const palette = ['#B49BFF', '#87BFFF', '#70E3B5', '#FFD369', '#FF916E', '#FA9ECD']
 export const fps = 30
 export const maxScenes = 10
+export const minSceneSeconds = 0.5
 export const maxImages = 8
 export type Ratio = keyof typeof sizes
 export type Layout = (typeof layouts)[number]
@@ -89,13 +90,21 @@ export function captionOf(p: Project, scene: Scene, t: Translate) {
   )
 }
 
+// The encoder samples i / fps. A division such as 4.500000000000001 must
+// not keep frame 135 in the preceding scene. Preserve real sub-frame seeks.
+export const timeEpsilon = 1e-9
+export function alignFrame(time: number) {
+  const sample = Math.round(time * fps) / fps
+  return Math.abs(time - sample) < timeEpsilon ? sample : time
+}
+
 export function timeline(p: Project) {
   const sum = p.scenes.reduce((n, s) => n + s.weight, 0)
   let cumulative = 0
   return p.scenes.map((scene) => {
-    const start = (cumulative / sum) * p.duration
+    const start = alignFrame((cumulative / sum) * p.duration)
     cumulative += scene.weight
-    const end = (cumulative / sum) * p.duration
+    const end = alignFrame((cumulative / sum) * p.duration)
     return { scene, start, end, length: end - start }
   })
 }
@@ -124,21 +133,24 @@ export function retime(p: Project, index = -1, seconds = 0) {
   const weights = Array<number>(p.scenes.length).fill(0)
   let remaining: number = p.duration
   if (index >= 0) {
-    weights[index] = Math.max(0.5, Math.min(seconds, p.duration - 0.5 * (p.scenes.length - 1)))
+    weights[index] = Math.max(
+      minSceneSeconds,
+      Math.min(seconds, p.duration - minSceneSeconds * (p.scenes.length - 1)),
+    )
     remaining -= weights[index]
   }
   // Fix short shots to the minimum, then redistribute across the free shots.
   let free = p.scenes.map((_, i) => i).filter((i) => i !== index)
   while (free.length) {
     const total = free.reduce((n, i) => n + p.scenes[i].weight, 0)
-    const shortest = free.filter((i) => (remaining * p.scenes[i].weight) / total < 0.5)
+    const shortest = free.filter((i) => (remaining * p.scenes[i].weight) / total < minSceneSeconds)
     if (!shortest.length) {
       for (const i of free) weights[i] = (remaining * p.scenes[i].weight) / total
       break
     }
     for (const i of shortest) {
-      weights[i] = 0.5
-      remaining -= 0.5
+      weights[i] = minSceneSeconds
+      remaining -= minSceneSeconds
     }
     free = free.filter((i) => weights[i] === 0)
   }

@@ -781,6 +781,55 @@ small.success {
 .timeline-title .controls {
   gap: 18px;
 }
+.split-tool {
+  min-width: 0;
+  flex: 1;
+  margin-left: 12px;
+  gap: 10px;
+}
+.split-scene {
+  flex: none;
+  min-height: 32px;
+  padding: 0 10px;
+  gap: 6px;
+}
+.split-scene:not(:disabled) svg,
+.split-result,
+.split-lengths {
+  color: var(--accent);
+}
+.split-scene kbd {
+  padding: 0 4px;
+  border: 1px solid #626369;
+  border-radius: 4px;
+  font:
+    10px/15px ui-monospace,
+    monospace;
+}
+.split-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: #b6b7be;
+  font-size: 11px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.split-lengths {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.split-midpoint {
+  min-height: 22px;
+  margin-bottom: -4px;
+  color: var(--accent);
+  font-size: inherit;
+}
+.split-midpoint:hover {
+  text-decoration: underline;
+}
 .add {
   background: transparent;
   border-color: #3b3c42;
@@ -1269,7 +1318,7 @@ progress {
 @media (max-width: 820px) {
   :root {
     --header: 56px;
-    --bottom: 185px;
+    --bottom: 233px;
   }
   header {
     padding: 0 14px;
@@ -1365,16 +1414,37 @@ progress {
     height: var(--bottom);
   }
   .timeline-title {
-    height: 46px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 46px 48px;
+    gap: 0 8px;
+    height: 94px;
   }
   .scroller {
-    height: calc(100% - 46px);
+    height: calc(100% - 94px);
   }
   .track {
     height: calc(100% - 13px);
   }
   .timeline-title .controls {
+    justify-self: end;
     gap: 10px;
+  }
+  .split-tool {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-left: 0;
+    gap: 12px;
+  }
+  .split-scene {
+    min-height: 38px;
+    padding: 0 14px;
+  }
+  .split-info {
+    font-size: 12px;
+  }
+  .split-midpoint {
+    min-height: 27px;
   }
   .zoom {
     padding-left: 5px;
@@ -1718,7 +1788,40 @@ body:has(.stage.expanded) :is(header, aside, .timeline) {
   visibility: hidden;
 }
 
-@container timeline (width < 850px) {
+@media (min-width: 821px) {
+  @container timeline (width < 970px) {
+    .timeline-heading h2,
+    .split-scene kbd {
+      display: none;
+    }
+    .split-tool {
+      margin-left: 0;
+      gap: 7px;
+    }
+  }
+  @container timeline (width < 810px) {
+    .zoom input {
+      display: none;
+    }
+    .timeline-title .controls {
+      gap: 8px;
+    }
+  }
+  @container timeline (width < 690px) {
+    .add span {
+      display: none;
+    }
+    .split-scene {
+      padding-inline: 7px;
+    }
+  }
+}
+@media (hover: none), (max-width: 820px) {
+  .split-scene kbd {
+    display: none;
+  }
+}
+@container timeline (width < 1240px) {
   .scene-loop-control {
     position: relative;
     justify-content: center;

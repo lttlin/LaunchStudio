@@ -12,6 +12,13 @@ The same project can fill a square feed, a vertical screen or a widescreen playe
 
 ![LaunchStudio showing the Orbit demo, product fields, preview and five shots](docs/studio.png)
 
+<details>
+<summary>View the worked example</summary>
+
+![The second Orbit shot split at 4.50 seconds, with the new third scene selected](docs/practice.png)
+
+</details>
+
 ## Make a video
 
 1. Press Play to see **Orbit**, a fictional workspace with an original logo and three interfaces drawn in Canvas. Use the project title menu to rename it, start a new project or reload the demo.
@@ -27,6 +34,14 @@ The same project can fill a square feed, a vertical screen or a widescreen playe
 | 30 seconds | 900 |
 
 All lengths support landscape (1280 × 720), portrait (720 × 1280) and square (1080 × 1080). The editor uses WebCodecs via Mediabunny, preferring H.264 in MP4 and falling back to VP9 in WebM if available. There is no audio track. Frames render in memory. Encoding support and memory limits depend on the browser and device.
+
+## Split a scene at the playhead
+
+Select scene 02 in the 15-second Orbit demo, then choose **Go to midpoint** or drag the ruler to 4.50 seconds. Check the two durations beside **Split** and tap it or press **S**. The original three-second scene becomes two 1.50-second scenes. Playback pauses at the cut with scene 03 selected. A scene loop now covers 4.50–6.00 seconds. Undo and Redo each take one step and return to the cut.
+
+- Both scenes keep the layout, screenshot, scale and caption. You can now edit them independently. They meet at a hard cut, and the second keeps the original outgoing transition. With camera motion enabled, **motion starts over in each scene**. The editor adjusts transition lengths to fit the new scene lengths.
+- Each part needs at least 0.5 seconds. The timeline shows why a split is unavailable and offers a midpoint shortcut near the edges when paused. Wait for imports to finish. The project limit is ten scenes.
+- The shortcut stays inactive in input fields, menus, dialogs and expanded preview. After a split the ruler has keyboard focus. Use the arrow keys to fine-tune the position. PNG export uses this position, and video export keeps the full duration.
 
 ## Loop a scene
 

@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
 import {
   Plus,
   Minus,
@@ -9,6 +16,7 @@ import {
   Scissors,
 } from 'lucide-react'
 import { maxScenes, timeline, timecode, transitions, type Transition } from './project.ts'
+import { isSplitShortcut, splitPlan } from './split.ts'
 import { IconButton, Range, Thumb } from './components.tsx'
 import type { Video } from './render/video.ts'
 
@@ -19,6 +27,9 @@ interface Props {
   select: (i: number) => void
   index: number
   add: () => void
+  split: () => string | undefined
+  preparing: boolean
+  shortcuts: boolean
   transition: (i: number, value: Transition) => void
   playing: boolean
   sceneLoop: boolean
@@ -30,6 +41,9 @@ export function Timeline({
   seek,
   select,
   index,
+  split,
+  preparing,
+  shortcuts,
   add,
   transition,
   playing,
@@ -43,19 +57,56 @@ export function Timeline({
   const bar = useRef<HTMLDivElement>(null)
   const start = useRef<number | null>(null)
   const clips = timeline(p)
+  const plan = splitPlan(p, time, preparing)
+  const [splitId, setSplitId] = useState<string>()
+  const splitButton = useRef<HTMLButtonElement>(null)
+  const justSplit = splitId === plan.clip.scene.id && time === plan.clip.start
+  const number = String(index + 1).padStart(2, '0')
   const percent = (time / p.duration) * 100
   const step = p.duration === 30 && zoom < 2 ? 2 : 1
   function at(e: PointerEvent) {
     const rect = ref.current!.getBoundingClientRect()
     seek(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * p.duration)
   }
+  function doSplit() {
+    const selected = split()
+    if (!selected) return
+    setMenu(-1)
+    setSplitId(selected)
+    bar.current?.focus({ preventScroll: true })
+  }
+  useLayoutEffect(() => {
+    if (splitId && !justSplit) setSplitId(undefined)
+  }, [justSplit, splitId])
+  // The same button guards pointer, keyboard and shortcut activation. In
+  // particular it cannot split again at the newly created boundary.
   useEffect(() => {
-    if (!playing && !sceneLoop) return
+    if (!shortcuts || menu !== -1) return
+    function onKey(e: KeyboardEvent) {
+      if (!isSplitShortcut(e)) return
+      if (
+        e.target instanceof Element &&
+        e.target.closest('input, textarea, select, [contenteditable], [role="textbox"]')
+      )
+        return
+      e.preventDefault()
+      splitButton.current?.click()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [shortcuts, menu])
+  const count = clips.length
+  const lastCount = useRef(count)
+  useLayoutEffect(() => {
+    const resized = lastCount.current !== count
+    lastCount.current = count
+    if (!playing && !sceneLoop && !resized && document.activeElement !== bar.current) return
     const r = ref.current!
     const parent = r.parentElement!
     const x = (r.offsetWidth * percent) / 100 - parent.scrollLeft
-    if (x > parent.clientWidth - 20 || x < 0) parent.scrollLeft += x - parent.clientWidth * 0.25
-  }, [percent, playing, sceneLoop])
+    if (x > parent.clientWidth - (resized ? 100 : 28) || x < 0)
+      parent.scrollLeft += x - parent.clientWidth * 0.25
+  }, [percent, playing, sceneLoop, count])
   useEffect(() => {
     if (menu === -1) return
     function close(e: Event) {
@@ -85,15 +136,64 @@ export function Timeline({
           </h2>
           {loopControl}
         </div>
+        <div className="row split-tool">
+          <button
+            ref={splitButton}
+            type="button"
+            className="plain split-scene"
+            aria-label={t('splitAt')}
+            title={t('splitAt') + ' (S)'}
+            aria-keyshortcuts="S"
+            aria-describedby="split-info"
+            disabled={!!plan.reason}
+            onClick={doSplit}
+          >
+            <Scissors size={15} />
+            {t('split')}
+            <kbd aria-hidden="true">S</kbd>
+          </button>
+          <div className="split-info" id="split-info">
+            <span role="status" className="split-result">
+              {justSplit && t('splitDone').replace('{n}', number)}
+            </span>
+            {plan.reason ? (
+              <>
+                <span className="split-reason">{t(plan.reason)}</span>
+                {plan.reason === 'splitEdge' && !playing && !justSplit && (
+                  <button
+                    type="button"
+                    className="split-midpoint"
+                    onClick={() => {
+                      seek(plan.clip.start + plan.clip.length / 2)
+                      bar.current?.focus({ preventScroll: true })
+                    }}
+                  >
+                    {t('splitCenter')}
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <strong className="split-lengths">
+                  {plan.before.toFixed(2)}
+                  {t('seconds')} + {plan.after.toFixed(2)}
+                  {t('seconds')}
+                </strong>
+                <span>{t(p.motion ? 'splitMotion' : 'splitCut')}</span>
+              </>
+            )}
+          </div>
+        </div>
         <div className="row controls">
           <button
             className="plain add"
+            aria-label={t('add')}
             disabled={full}
             title={full ? t('maxScenes') : t('add')}
             onClick={add}
           >
             <Plus size={15} />
-            {t('add')}
+            <span>{t('add')}</span>
           </button>
           <div className="row zoom">
             <IconButton
@@ -140,6 +240,7 @@ export function Timeline({
             role="slider"
             tabIndex={0}
             aria-label={t('seek')}
+            aria-describedby="split-info"
             aria-valuenow={Number(time.toFixed(2))}
             aria-valuetext={timecode(time)}
             aria-valuemin={0}
@@ -225,7 +326,7 @@ export function Timeline({
                       <span>{String(i + 1).padStart(2, '0')}</span>
                       <b>{t(scene.layout)}</b>
                       <span>
-                        {Number(length.toFixed(1))}
+                        {Number(length.toFixed(2))}
                         {t('seconds')}
                       </span>
                     </div>
